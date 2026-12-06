@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WRITN 04 · HEAP</title>
+<style>
+  :root { --paper: #f2e9d7; --key: #1a181d; --red: #f1432c; --blue: #0c62d6; --yellow: #ffcd1c; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper); }
+  #page { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  #page.held { cursor: grabbing; }
+  /* The interface is the printer's slug: small caps in the margin of the sheet. */
+  .slug { position: fixed; z-index: 2; font: 600 10px/28px Bahnschrift, "DIN Alternate", "Arial Narrow", "Helvetica Neue", Arial, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--key); white-space: nowrap; pointer-events: none; mix-blend-mode: multiply; }
+  .slug b { font-weight: 700; }
+  .slug i { font-style: normal; opacity: .5; }
+  #s-title { left: 28px; top: 0; }
+  #s-src { left: 28px; bottom: 0; }
+  #s-keys { right: 28px; bottom: 0; }
+  #s-press { right: 28px; top: 0; }
+  @media (max-width: 1180px) { .wide { display: none; } }
+  @media (max-width: 760px) { #s-keys { display: none; } }
+  .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin: 0 1px 0 0; vertical-align: 0; }
+  #ticket { position: fixed; z-index: 3; left: 28px; top: 28px; width: 372px; max-height: calc(100% - 84px); overflow: auto; background: var(--paper); border: 2px solid var(--key); box-shadow: 7px 7px 0 var(--key); padding: 14px 16px 12px; font: 600 10.5px/1.5 Bahnschrift, "DIN Alternate", "Arial Narrow", Arial, sans-serif; letter-spacing: .13em; text-transform: uppercase; color: var(--key); transform: translateX(-460px) rotate(-1.2deg); transition: transform .32s cubic-bezier(.2, 1.3, .4, 1); scrollbar-width: thin; }
+  #ticket.open { transform: translateX(0) rotate(-.6deg); }
+  #ticket h1 { font: 800 21px/1 Bahnschrift, "Arial Narrow", Arial, sans-serif; letter-spacing: .04em; margin: 0 0 3px; }
+  #ticket p { margin: 0 0 9px; opacity: .62; letter-spacing: .1em; }
+  #ticket h2 { font: inherit; margin: 10px 0 4px; padding-top: 6px; border-top: 2px solid var(--key); display: flex; justify-content: space-between; }
+  #srcs { columns: 2; column-gap: 14px; }
+  #srcs a, #acts a { display: block; cursor: pointer; padding: 1px 4px; margin: 0 -4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; break-inside: avoid; }
+  #srcs a:hover, #acts a:hover { background: var(--yellow); }
+  #srcs a.on { background: var(--key); color: var(--paper); }
+  #acts { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; }
+  #acts a::before { content: "→ "; color: var(--red); }
+</style>
+</head>
+<body>
+<canvas id="page"></canvas>
+<div class="slug" id="s-title"><b>WRITN 04 · HEAP</b> &nbsp;<i>a letter is a body</i></div>
+<div class="slug" id="s-press"></div>
+<div class="slug" id="s-src"></div>
+<div class="slug" id="s-keys"><span class="wide">drag a letter, or the paper to tilt &nbsp;<i>·</i>&nbsp; </span>← → lettering &nbsp;<i>·</i>&nbsp; ↑ ↓ pressure &nbsp;<i>·</i>&nbsp; tab ticket &nbsp;<i>·</i>&nbsp; esc clear<span class="wide"> &nbsp;<i>·</i>&nbsp; ctrl+s png</span></div>
+<div id="ticket">
+  <h1>HEAP</h1>
+  <p>A letter is a body with mass, cut from the lettering's outline. Gravity, its neighbours and the edge of the sheet decide where it ends up.</p>
+  <h2><span>Lettering</span><span id="t-count"></span></h2>
+  <div id="srcs"></div>
+  <h2><span>Letterings nobody drew</span></h2>
+  <div id="acts">
+    <a data-act="breed">breed with another</a>
+    <a data-act="mix">melt into another</a>
+    <a data-act="draw">draw your own</a>
+    <a data-act="open">open font or photo</a>
+  </div>
+  <h2><span>Words that do what they say</span></h2>
+  <p style="margin:0">LOUD · whisper · heavy stone · warm honey · cold glass · break · melt · float up · push · pull · roll · jump · tall · flat · ! · ?</p>
+</div>
+<script src="../shared/hand-data.js"></script>
+<script src="../shared/writn-core.js"></script>
+<script src="body.js"></script>
+<script src="sim.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

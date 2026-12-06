@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WRITN / MURMUR: a letter is a crowd</title>
+<style>
+  :root { --ground: #0b0a09; --ink: #f1e9d8; --dim: #6f685d; --faint: #3b362f; --rubric: #ff5a2e; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--ground); overflow: hidden; }
+  body { color: var(--dim); font: 500 10px/1.7 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .17em; text-transform: uppercase; -webkit-font-smoothing: antialiased; user-select: none; }
+  #sky { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none; }
+  .hud { position: fixed; bottom: 22px; pointer-events: none; transition: opacity .6s; white-space: nowrap; }
+  #mark { left: 26px; }
+  #mark b { color: var(--ink); font-weight: 700; letter-spacing: .34em; }
+  #mark i { font-style: normal; color: var(--rubric); }
+  #keys { right: 26px; text-align: right; }
+  #keys em { font-style: normal; color: var(--ink); }
+  #keys span { color: var(--faint); padding: 0 .35em; }
+  #keys i { font-style: normal; }
+  @media (max-width: 1180px) { #keys i, #count { display: none; } }
+  @media (max-width: 760px) { #keys { display: none; } }
+  body.typing .hud { opacity: .38; }
+  #panel { position: fixed; top: 0; right: 0; bottom: 0; width: 292px; padding: 26px 26px 60px; overflow-y: auto; background: linear-gradient(90deg, rgba(11,10,9,0), rgba(11,10,9,.93) 26%); transform: translateX(100%); transition: transform .45s cubic-bezier(.2,.7,.2,1); scrollbar-width: none; }
+  #panel::-webkit-scrollbar { display: none; }
+  body.open #panel { transform: none; }
+  body.open #keys { opacity: 0; }
+  #panel h6 { margin: 0 0 10px; font: inherit; color: var(--faint); }
+  #panel p { margin: 0 0 18px; text-transform: none; letter-spacing: .02em; font-size: 11.5px; line-height: 1.5; color: var(--dim); }
+  #list { margin: 0 0 22px; padding: 0; list-style: none; }
+  #list li { display: flex; gap: 10px; align-items: baseline; padding: 1px 0; cursor: pointer; color: var(--dim); }
+  #list li:hover { color: var(--ink); }
+  #list li u { text-decoration: none; width: 18px; flex: none; color: var(--rubric); letter-spacing: 0; }
+  #list li.shape, #list li.text { color: var(--ink); }
+  .acts { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 22px; }
+  .acts button { all: unset; cursor: pointer; color: var(--ink); border-bottom: 1px solid var(--faint); }
+  .acts button:hover { border-color: var(--rubric); }
+  #nogl { position: fixed; inset: 0; display: none; place-items: center; color: var(--ink); text-transform: none; letter-spacing: 0; font-size: 15px; }
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<div class="hud" id="mark"><b>Murmur</b> <i>/</i> a letter is a crowd<br><span id="count">&nbsp;</span></div>
+<div class="hud" id="keys"><span id="names"></span><br><em>tab</em> letterings<span>·</span><em>← →</em> lettering<span>·</span><em>↑ ↓</em> grain<span>·</span><em>esc</em> clear<i><span>·</span><em>ctrl s</em> png<span>·</span>wheel leans in<span>·</span>drag turns</i></div>
+<aside id="panel">
+  <h6>Lettering</h6>
+  <p>Click sets the shape the crowd stands in and the face of the small type. Shift-click changes only the small type, alt-click only the shape. Drop a font file or a photo of a sign anywhere.</p>
+  <div class="acts"><button id="bDraw">draw letters</button><button id="bOpen">open file</button><button id="bBreed">breed these two</button></div>
+  <ul id="list"></ul>
+  <h6>Grain <span id="grain"></span></h6>
+  <p>Up and Down: from a few hundred readable letters in each big one to a mist of tens of thousands.</p>
+</aside>
+<div id="nogl">MURMUR needs WebGL2.</div>
+<script src="../shared/hand-data.js"></script><script src="../shared/writn-core.js"></script>
+<script src="murmur.js"></script>
+</body>
+</html>

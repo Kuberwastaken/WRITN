@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MYCEL · WRITN 03</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; background: #050d0a; overflow: hidden; }
+  #plate { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+
+  /* The control surface is an index card laid on the plate: Tab shows and hides it. */
+  #index {
+    position: fixed; top: 76px; right: 44px; bottom: 96px; width: 264px; box-sizing: border-box;
+    display: flex; flex-direction: column; padding: 20px 20px 16px;
+    background: rgba(5, 14, 10, .93); color: #e9e2cf;
+    border: 1px solid rgba(240, 233, 214, .32); outline: 1px solid rgba(240, 233, 214, .1); outline-offset: 4px;
+    font: italic 13px/1.5 "Palatino Linotype", "Book Antiqua", Georgia, serif;
+    user-select: none; transition: opacity .25s, transform .25s;
+  }
+  #index[hidden] { display: flex; opacity: 0; transform: translateX(14px); pointer-events: none; }
+  #index h1 { margin: 0; font: 600 10px/1 "Palatino Linotype", Georgia, serif; letter-spacing: .42em; text-transform: uppercase; }
+  #index .sub { opacity: .55; margin: 6px 0 12px; font-size: 12px; }
+  #index .rule { height: 1px; background: rgba(240, 233, 214, .2); margin: 0 0 8px; }
+  #species { flex: 1; overflow-y: auto; margin: 0 -6px 10px 0; padding-right: 6px; scrollbar-width: thin; scrollbar-color: rgba(240,233,214,.25) transparent; }
+  #species div { padding: 1px 0 1px 14px; cursor: pointer; opacity: .62; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; position: relative; }
+  #species div:hover { opacity: 1; }
+  #species div.on { opacity: 1; color: #9be8ba; }
+  #species div.on::before { content: ""; position: absolute; left: 2px; top: .62em; width: 5px; height: 5px; border-radius: 50%; background: #9be8ba; }
+  #measure { font-size: 11px; opacity: .5; margin-bottom: 10px; font-style: normal; letter-spacing: .02em; }
+  .act { cursor: pointer; padding: 3px 0; opacity: .75; }
+  .act:hover { opacity: 1; color: #ffc531; }
+  .act small { opacity: .55; font-size: 11px; }
+
+  /* Asked once, when a photographed sign is dropped: which letters does it show? */
+  #ask { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(3, 8, 6, .8); }
+  #ask[hidden] { display: none; }
+  #ask label { color: #e9e2cf; font: italic 15px/1.6 "Palatino Linotype", Georgia, serif; text-align: center; }
+  #ask input { display: block; margin: 12px auto 0; width: 320px; background: transparent; color: #9be8ba; border: 0; border-bottom: 1px solid rgba(240,233,214,.4); outline: 0; font: 20px/1.6 Georgia, serif; text-align: center; letter-spacing: .2em; }
+</style>
+</head>
+<body>
+<canvas id="plate"></canvas>
+
+<aside id="index" hidden>
+  <h1>Index seminum</h1>
+  <div class="sub">the lettering is the species</div>
+  <div class="rule"></div>
+  <div id="species"></div>
+  <div class="rule"></div>
+  <div id="measure"></div>
+  <div class="act" id="cross">cross-pollinate <small>— a species nobody drew</small></div>
+  <div class="act" id="chimera">graft a chimera <small>— two fields, half each</small></div>
+  <div class="act" id="sow">sow from a file… <small>— font, or a photographed sign</small></div>
+  <div class="act" id="pad">draw a specimen…</div>
+</aside>
+
+<div id="ask" hidden><label>Which letters does this sign show, in reading order?<input id="askIn" autocomplete="off" spellcheck="false"></label></div>
+
+<script src="../shared/hand-data.js"></script><script src="../shared/writn-core.js"></script>
+<script src="mycel.js"></script>
+</body>
+</html>
