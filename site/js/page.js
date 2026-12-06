@@ -33,15 +33,24 @@ const FS_JUMP = `#version 300 es
 precision highp float; uniform sampler2D seeds; uniform float jump; uniform float k; out vec4 o;
 void main(){ vec2 p=gl_FragCoord.xy; float best=1e9; o=vec4(-9999.,-9999.,0,0); ivec2 sz=textureSize(seeds,0);
   for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ ivec2 c=ivec2(p)+ivec2(x,y)*int(jump); if(c.x<0||c.y<0||c.x>=sz.x||c.y>=sz.y)continue; vec4 s=texelFetch(seeds,c,0); if(s.x<-9000.)continue; float d=distance(p,s.xy)*k-s.z; if(d<best){best=d;o=s;} } }`;
+/* The finished ink. fx[] are the knobs (knobs.js): swell, flip, hollow, ribs, slice, wave, block, spike. The first pair of
+   lines bends the page, so a wave runs through every letter; the rest reshape distance, so a hollow is one subtraction. */
 const FS_SHOW = `#version 300 es
-precision highp float; in vec2 uv; uniform sampler2D ink,seeds; uniform float soft,k,gap,lines,phase,reach,dpr; uniform vec3 paper,body,live,line; uniform vec4 ring; out vec4 o;
+precision highp float; in vec2 uv; uniform sampler2D ink,seeds; uniform float soft,k,gap,lines,phase,reach,dpr,em,fx[8]; uniform vec3 paper,body,live,line; uniform vec4 ring; out vec4 o; vec2 R;
+float hash(float n){ return fract(n*.618034+.13); }
 float far(vec2 u){ vec2 sz=vec2(textureSize(seeds,0)),p=u*sz-.5,i=floor(p),f=p-i; float r=0.; for(int y=0;y<2;y++)for(int x=0;x<2;x++){ ivec2 c=clamp(ivec2(i)+ivec2(x,y),ivec2(0),ivec2(sz)-1); vec4 s=texelFetch(seeds,c,0); float d=s.x<-9000.?9999.:distance(vec2(c)+.5,s.xy)*k-s.z; r+=d*(x==0?1.-f.x:f.x)*(y==0?1.-f.y:f.y);} return r; }
-void main(){ vec4 t=texture(ink,uv); float d=log(max(t.r,1e-4))*soft, heat=t.r>1e-4?clamp(t.g/t.r,0.,1.):0.; vec3 c=paper;
-  if(lines>0.){ float f=0.; vec2 px=1./vec2(textureSize(ink,0)); for(int i=0;i<4;i++) f+=far(uv+px*k*.8*vec2(i%2==0?-.5:.5,i<2?-.5:.5)); f*=.25; f=max(f,0.);
-    float u=sqrt(f/gap*1.15+.0)*2.1-phase, w=max(fwidth(u),1e-4), g=abs(fract(u)-.5)/w; float a=(1.-smoothstep(.35*dpr,.35*dpr+1.,(.5/w-g)))*exp(-f/reach)*smoothstep(1.5,4.,f/dpr)*step(w,.6);
-    float n=length(uv*vec2(textureSize(ink,0))-ring.xy); a*=1.+1.6*ring.w*exp(-pow((n-ring.z)/(60.*dpr),2.)); c=mix(c,line,clamp(a*lines,0.,1.)); }
+float at(vec2 p){ return log(max(texture(ink,p/R).r,1e-4))*soft; }
+vec2 bend(vec2 p){ if(fx[4]>0.){ float b=em*mix(.16,.07,fx[4]),r=floor(p.y/b); p.x+=(hash(r)-.5)*em*.42*fx[4]; } if(fx[5]>0.) p+=em*.11*fx[5]*vec2(sin(p.y/em*8.+phase*5.),.75*sin(p.x/em*6.+phase*4.)); return p; }
+void main(){ R=vec2(textureSize(ink,0)); vec2 p=uv*R,q=p; if(fx[6]>0.){ float b=max(2.,em*mix(.012,.1,fx[6])); q=(floor(p/b)+.5)*b; } q=bend(q); vec4 t=texture(ink,q/R); float d=at(q),heat=t.r>1e-4?clamp(t.g/t.r,0.,1.):0.; vec3 c=paper;
+  if(fx[1]>0.){ float e=max(1.,em*.012); vec2 g=vec2(at(q+vec2(e,0))-at(q-vec2(e,0)),at(q+vec2(0,e))-at(q-vec2(0,e)))/(2.*e); d+=em*.075*fx[1]*(g.y*g.y-g.x*g.x)/max(dot(g,g),.4); }
+  d+=em*.085*fx[0]; if(fx[7]>0.){ vec2 s=abs(fract(q/em*mix(4.,8.,fx[7]))-.5); d+=em*.16*fx[7]*(s.x+s.y-.5); }
+  if(fx[3]>0.&&d>0.){ float s=em*mix(.075,.032,fx[3]); d=min(d,s*.29-abs(mod(d,s)-s*.29)); } if(fx[2]>0.) d=min(d,em*mix(.085,.014,fx[2])-d);
+  if(lines>0.){ float f=0.; vec2 u0=bend(p)/R,px=1./R; for(int i=0;i<4;i++) f+=far(u0+px*k*.8*vec2(i%2==0?-.5:.5,i<2?-.5:.5)); f=max(f*.25-em*.085*max(fx[0],0.),0.);
+    float u=sqrt(f/gap*1.15)*2.1-phase,w=max(fwidth(u),1e-4),g=abs(fract(u)-.5)/w; float a=(1.-smoothstep(.35*dpr,.35*dpr+1.,(.5/w-g)))*exp(-f/reach)*smoothstep(1.5,4.,f/dpr)*step(w,.6);
+    float n=length(p-ring.xy); a*=1.+1.6*ring.w*exp(-pow((n-ring.z)/(60.*dpr),2.)); c=mix(c,line,clamp(a*lines,0.,1.)); }
   c=mix(c,mix(body,live,heat),smoothstep(-.6,.6,d)); o=vec4(c,1); }`;
 
+const NOFX = new Float32Array(8);
 class InkField {
   constructor(canvas) {
     this.cv = canvas; const gl = this.gl = canvas.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: false });
@@ -94,7 +103,7 @@ class InkField {
       for (let j = 2 ** Math.ceil(Math.log2(Math.max(a.w, a.h) / 2)); j >= 1; j /= 2) { u = use(this.p.jump, b); bind(0, a.t); gl.uniform1i(u.seeds, 0); gl.uniform1f(u.jump, j); gl.uniform1f(u.k, this.k); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); [a, b] = [b, a]; }
     }
     u = use(this.p.show, null); bind(0, this.ink.t); bind(1, a.t); gl.uniform1i(u.ink, 0); gl.uniform1i(u.seeds, 1);
-    gl.uniform1f(u.soft, soft); gl.uniform1f(u.k, this.k); gl.uniform1f(u.dpr, dpr); gl.uniform1f(u.gap, (o.gap || 9) * dpr); gl.uniform1f(u.reach, (o.reach || 190) * dpr); gl.uniform1f(u.lines, this.lines); gl.uniform1f(u.phase, o.phase || 0);
+    gl.uniform1f(u.soft, soft); gl.uniform1f(u.k, this.k); gl.uniform1f(u.dpr, dpr); gl.uniform1f(u.gap, (o.gap || 9) * dpr); gl.uniform1f(u.reach, (o.reach || 190) * dpr); gl.uniform1f(u.lines, this.lines); gl.uniform1f(u.phase, o.phase || 0); gl.uniform1f(u.em, (o.em || 80) * dpr); gl.uniform1fv(u['fx[0]'], o.fx || NOFX);
     const r = this.ring; gl.uniform4f(u.ring, r[0] * dpr, h - r[1] * dpr, r[2] * dpr, r[3]); for (const c of ['paper', 'body', 'live', 'line']) gl.uniform3fv(u[c], this.colours[c]);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
@@ -142,7 +151,7 @@ class Writer {
     const ax = this.model.info.axes, add = new Float32Array(M.Z); for (const k in this.axes) if (ax[k] && this.axes[k]) for (let i = 0; i < M.Z; i++) add[i] += ax[k].v[i] * this.axes[k];
     if (this.o.context && l.mood) for (const k in l.mood) if (ax[k]) for (let i = 0; i < M.Z; i++) add[i] += ax[k].v[i] * l.mood[k];
     const sd = this.model.info.sd, sp = this.hand.spread, v = this.o.vary;
-    return base.map((z, lv) => z.map((x, i) => x + add[i] + l.eps[i] * v * (sp ? sp[i] * 0.8 : sd[i] * 0.17) * (lv < 2 ? 1 : 1.25)));
+    return base.map((z, lv) => z.map((x, i) => x + add[i] + l.eps[i] * v * (sp ? Math.min(0.12, sp[i] * 0.5) : sd[i] * 0.11) * (lv < 2 ? 1 : 1.25)));
   }
   /* What the words are doing to the letters. */
   moods() {
@@ -208,6 +217,11 @@ class Writer {
   }
   /* Where the caret sits before character i. */
   caretAt(i) { const live = this.live(); if (i >= live.length || !live.length) return this.caret; const l = live[i]; if (l.ch.trim() && l.reach) return { x: l.hx + l.reach.x0 * l.size - 3, y: l.ty, size: this.size }; for (let k = i - 1; k >= 0; k--) if (live[k].reach) { const q = live[k]; return { x: q.hx + q.reach.x1 * q.size + 4 + (i - k - 1) * this.size * 0.3, y: q.ty, size: this.size }; } return this.caret; }
+  /* Where ink that belongs at (x, y) is seen once slice and wave have bent the page: the inverse of bend() above. */
+  seen2(x, y) {
+    const f = this.fx; if (!f || (!f[4] && !f[5])) return [x, y]; const d = this.ink.dpr, em = this.size * d, H = this.ink.h, X = x * d, Y = H - y * d, ph = this.phase; let px = X, py = Y; const row = v => { const b = em * (0.16 + (0.07 - 0.16) * f[4]), r = Math.floor(v / b), h = r * 0.618034 + 0.13; return (h - Math.floor(h) - 0.5) * em * 0.42 * f[4]; };
+    for (let i = 0; i < 12; i++) { const sx = px + (f[4] ? row(py) : 0), wx = f[5] ? em * 0.11 * f[5] * Math.sin(py / em * 8 + ph * 5) : 0, wy = f[5] ? em * 0.0825 * f[5] * Math.sin(sx / em * 6 + ph * 4) : 0; px += X - (sx + wx); py += (Y - (py + wy)) * 0.8; } return [px / d, (H - py) / d];
+  }
   wake() { if (!this.raf) { this.last = performance.now(); this.raf = requestAnimationFrame(t => this.frame(t)); } }
   frame(now) {
     this.raf = 0; if (!this.seen) return; const dt = Math.min(0.05, (now - this.last) / 1000 || 0.016); this.last = now; let moving = !!this.from || !!this.push;
@@ -223,13 +237,13 @@ class Writer {
       if (age < 1.2 || Math.abs(l.tx - l.hx) > 0.1 || Math.abs(l.ts - l.size) > 0.1 || Math.abs(l.vx) + Math.abs(l.vy) > 0.6) moving = true;
     }
     this.letters = keep; const rg = this.ink.ring; if (rg[3] > 0.01) { rg[2] += dt * 900; rg[3] *= Math.exp(-dt * 2.2); moving = true; } else rg[3] = 0;
-    if (!this.still && this.ink.lines && this.o.breathe) { this.phase += dt * this.o.breathe; moving = true; }
-    this.ink.draw(this.letters.filter(l => l.slot >= 0 && l.size), { soft: Math.max(0.5, (this.size || 80) * this.o.soft), phase: this.phase, gap: this.o.gap || clamp((this.size || 80) * 0.05, 5, 16), reach: this.o.reach });
+    if (!this.still && this.o.breathe && (this.ink.lines || (this.fx && this.fx[5]))) { this.phase += dt * this.o.breathe; moving = true; }
+    this.ink.draw(this.letters.filter(l => l.slot >= 0 && l.size), { soft: Math.max(0.5, (this.size || 80) * this.o.soft), phase: this.phase, gap: this.o.gap || clamp((this.size || 80) * 0.05, 5, 16), reach: this.o.reach, em: this.size, fx: this.fx });
     if (this.o.onFrame) this.o.onFrame(this); if (moving) this.raf = requestAnimationFrame(t => this.frame(t));
   }
   ripple(x, y) { if (!this.still) this.ink.ring = [x, y, 0, 1]; this.wake(); }
   /* Outlines of the passage as it stands, for SVG: marching squares over the merged field. */
-  picture() { this.frame(performance.now()); return new Promise(r => { this.ink.draw(this.letters.filter(l => l.slot >= 0), { soft: Math.max(0.5, this.size * this.o.soft), phase: this.phase, gap: this.o.gap || clamp(this.size * 0.05, 5, 16), reach: this.o.reach }); this.cv.toBlob(r, 'image/png'); }); }
+  picture() { this.frame(performance.now()); return new Promise(r => { this.ink.draw(this.letters.filter(l => l.slot >= 0), { soft: Math.max(0.5, this.size * this.o.soft), phase: this.phase, gap: this.o.gap || clamp(this.size * 0.05, 5, 16), reach: this.o.reach, em: this.size, fx: this.fx }); this.cv.toBlob(r, 'image/png'); }); }
 }
 window.WritnInk = InkField; window.WritnWriter = Writer; window.WritnSet = { reachOf, fit };
 })();
