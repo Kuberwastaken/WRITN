@@ -1,0 +1,1 @@
+{"steps": 30, "lrZ": 0.02, "lrW": 0.0003, "noise": 0.03, "stay": 0.005, "batch": 24, "layers": ["D.film"], "close": {"steps": 240, "lrZ": 0.01, "lrW": 0.004, "noise": 0.02}}
