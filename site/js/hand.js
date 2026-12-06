@@ -20,14 +20,14 @@ const packPart = async (model, part) => {
 };
 H.pack = async (model, hand) => JSON.stringify(Object.assign({ writn: 1, name: hand.name, model: model.info.steps, rhythm: hand.rhythm, spread: hand.spread ? Array.from(hand.spread, v => +v.toFixed(5)) : null }, await packPart(model, hand), hand.own ? { own: Object.assign({ chars: hand.own.chars }, await packPart(model, hand.own)) } : {}));
 const openPart = (model, j) => {
-  const Z = window.WritnModel.Z; if (!Array.isArray(j.zs) || j.zs.length !== 4 || j.zs.some(z => !Array.isArray(z) || z.length !== Z || z.some(v => !Number.isFinite(v)))) throw new Error('That isn’t a WRITN hand.'); const delta = {};
+  const Z = window.WritnModel.Z; if (!Array.isArray(j.zs) || j.zs.length !== 4 || j.zs.some(z => !Array.isArray(z) || z.length !== Z || z.some(v => !Number.isFinite(v)))) throw new Error('That isn’t a WRITN style.'); const delta = {};
   for (const k in j.delta || {}) { if (!model.w[k] || !k.startsWith('D.')) continue; const a = Float32Array.from(new Uint16Array(un64(j.delta[k].f16).buffer), from16); delta[k] = tf.tidy(() => tf.keep(tf.add(model.w[k], tf.tensor(a, model.w[k].shape)))); }
   return { zs: j.zs.map(z => Float32Array.from(z)), delta: Object.keys(delta).length ? delta : null };
 };
 H.open = function (model, text) {
   const j = JSON.parse(text), Z = window.WritnModel.Z, num = (v, d) => Number.isFinite(v) ? v : d;
-  if (!j || j.writn !== 1) throw new Error('That isn’t a WRITN hand.');
-  if (j.model !== model.info.steps) throw new Error('That hand was taught to a different version of the model.');
+  if (!j || j.writn !== 1) throw new Error('That isn’t a WRITN style.');
+  if (j.model !== model.info.steps) throw new Error('That style was taught to a different version of the model.');
   const main = openPart(model, j), own = j.own ? Object.assign(openPart(model, j.own), { chars: String(j.own.chars || '') }) : null;
   const r = j.rhythm;
   return new window.WritnHand(main.zs, {

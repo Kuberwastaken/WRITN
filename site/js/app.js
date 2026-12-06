@@ -24,7 +24,7 @@ A.writer = function (el, model, o) {
   w.o.onFrame = (f => x => { if (document.activeElement === ta) place(); f && f(x); })(w.o.onFrame);
   const sync = () => { const a = Array.from(w.text), b = Array.from(ta.value.replace(/\r/g, '')); let i = 0, j = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++; while (j < a.length - i && j < b.length - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++; for (let k = a.length - j - 1; k >= i; k--) w.erase(k); let at = i; for (const ch of b.slice(i, b.length - j)) if (w.insert(ch, at)) at++; if (w.text !== ta.value) { const p = ta.selectionStart; ta.value = w.text; ta.setSelectionRange(p, p); } if (w.caret && at > i) w.ripple(w.caret.x, w.caret.y); };
   ta.addEventListener('input', () => { w.touched = true; sync(); }); ta.addEventListener('focus', () => w.wake()); for (const e of ['keyup', 'pointerup']) ta.addEventListener(e, () => w.wake());
-  el.addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; const r = cv.getBoundingClientRect(); w.push = { x: e.clientX - r.left, y: e.clientY - r.top }; w.wake(); }); el.addEventListener('pointerleave', () => { w.push = null; w.wake(); });
+  el.addEventListener('pointermove', e => { if (e.pointerType === 'touch' || w.o.calm) return; const r = cv.getBoundingClientRect(); w.push = { x: e.clientX - r.left, y: e.clientY - r.top }; w.wake(); }); el.addEventListener('pointerleave', () => { w.push = null; w.wake(); });
   w.type = t => { ta.value = t; sync(); }; w.start = t => { ta.value = t; return w.setText(t); }; return w;
 };
 

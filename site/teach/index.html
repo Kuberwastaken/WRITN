@@ -43,14 +43,14 @@ select.btn option { color: #17181a; background: #fff; }
 </style>
 </head>
 <body>
-<header class="bar wrap"><a class="mark" href="../" aria-label="WRITN, home"><canvas class="head" data-say="WRITN" data-in="Permanent Marker" style="height:34px"></canvas></a>
+<header class="bar wrap"><a class="mark" href="../" aria-label="WRITN, home"><canvas class="head" data-say="WRITN" data-in="Shrikhand" style="height:34px"></canvas></a>
   <nav><a href="./" aria-current="page">Teach</a><a href="../#map">Map</a><a href="../#poster">Poster</a><a href="../#matter">Matter</a><a href="../#how">How</a></nav></header>
 <main>
 <section class="give">
   <div class="glass sheet" id="sheet"><canvas aria-label="The page being read"></canvas></div>
   <div class="side">
     <h1>Give it some lettering</h1>
-    <div class="tabs" role="group" aria-label="Where the lettering comes from"><button class="btn" data-tab="pen" aria-pressed="true">Write</button><button class="btn" data-tab="photo" aria-pressed="false">Photo</button><button class="btn" data-tab="font" aria-pressed="false">Font</button></div>
+    <div class="tabs" role="group" aria-label="Where the lettering comes from"><button class="btn" data-tab="photo" aria-pressed="false">Photo</button><button class="btn" data-tab="pen" aria-pressed="true">Draw</button><button class="btn" data-tab="font" aria-pressed="false">Font</button></div>
     <p id="tip"></p>
     <label class="t" id="wordsl"><span>What it says, line by line</span><textarea id="words" spellcheck="false"></textarea></label>
     <label class="t" id="penl"><span>Pen width</span><input type="range" id="pen" min="2" max="26" value="7" step="0.5"></label>
@@ -64,12 +64,12 @@ select.btn option { color: #17181a; background: #fff; }
 </section>
 <section class="use" id="use" hidden>
   <label class="write"><span class="sr">Type in the lettering you taught</span><canvas></canvas><textarea spellcheck="false" autocapitalize="off" maxlength="460"></textarea></label>
-  <div class="panel"><div class="dials wrap" id="dials"></div>
-  <div class="acts wrap"><input id="name" aria-label="Name of this hand" value="My hand" maxlength="40"><button class="btn full" id="keep">Save the hand</button><button class="btn" id="open">Open a hand</button><input type="file" id="openf" accept=".writn,application/json" hidden><span class="sp"></span><button class="btn" id="again">Write it again</button><button class="btn" id="cont" aria-pressed="false">Contours</button><button class="btn" id="png">Save a picture</button>
+  <div class="panel"><div class="wrap" style="padding-top:24px"><div id="knobs" role="group" aria-label="Bend the ink"></div></div><div class="dials wrap" id="dials"></div>
+  <div class="acts wrap"><input id="name" aria-label="Name of this lettering" value="My lettering" maxlength="40"><button class="btn full" id="keep">Save the style</button><button class="btn" id="open">Open a style</button><input type="file" id="openf" accept=".writn,application/json" hidden><span class="sp"></span><button class="btn" id="again">Write it again</button><button class="btn" id="cont" aria-pressed="false">Contours</button><button class="btn" id="png">Save a picture</button>
     <select class="btn" id="matter" aria-label="Give it a substance"><option value="">Give it a substance…</option><option value="melt">Melt</option><option value="heap">Heap</option><option value="ductus">Ductus</option><option value="mycel">Mycel</option><option value="murmur">Murmur</option></select></div></div>
 </section>
 </main>
 <footer class="wrap"><span>Your page, the training and the result stay in this browser.</span><nav><a href="../">WRITN</a><a href="https://github.com/Kuberwastaken/WRITN">GitHub</a><a href="../llms.txt">For machines</a><a href="../credits.html">Credits and licences</a></nav></footer>
-<script src="../vendor/tf.min.js"></script><script src="../matter/shared/hand-data.js"></script><script src="../matter/shared/writn-core.js"></script><script src="../js/model.js"></script><script src="../js/page.js"></script><script src="../js/read.js"></script><script src="../js/hand.js"></script><script src="../js/app.js" data-root="../"></script><script src="../js/teach.js"></script>
+<script src="../vendor/tf.min.js"></script><script src="../matter/shared/hand-data.js"></script><script src="../matter/shared/writn-core.js"></script><script src="../js/model.js"></script><script src="../js/page.js"></script><script src="../js/read.js"></script><script src="../js/hand.js"></script><script src="../js/knobs.js"></script><script src="../js/app.js" data-root="../"></script><script src="../js/teach.js"></script>
 </body>
 </html>

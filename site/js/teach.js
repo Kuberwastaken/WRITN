@@ -5,8 +5,8 @@ const sheet = $('#sheet'), cv = sheet.firstElementChild, cx = cv.getContext('2d'
 const say = (t, bad) => { $('#say').textContent = t; $('#say').classList.toggle('bad', !!bad); };
 const PASSAGE = 'the quick brown fox jumps\nover a lazy dog while my\nHAND keeps Going 12345';
 const TIP = {
-  pen: 'Copy the words onto the lines, the way you really write. Joined is fine. A mouse works, a stylus is better.',
-  photo: 'A page of your writing, a shop sign, a poster. Flat, sharp and evenly lit reads best. Then type what it says, with the same line breaks.',
+  pen: 'Draw the words on the lines: your handwriting, a tag, block capitals, anything. Joined is fine.',
+  photo: 'A shop sign, a poster, graffiti, a page of writing. Flat, sharp and evenly lit reads best. Then type what it says, with the same line breaks.',
   font: 'A font file, to see what the model makes of it. It reads 22 letters and writes the rest itself.'
 };
 let tab = 'pen', strokes = [], photo = null, fontName = null, result = null, model = null, hand = null, samples = [];
@@ -85,7 +85,7 @@ async function take(f) {
     if (/\.(ttf|otf|woff2?)$/i.test(f.name)) { setTab('font'); const n = 'given' + Date.now(), face = new FontFace(n, await f.arrayBuffer()); await face.load(); document.fonts.add(face); fontName = n; $('#name').value = f.name.replace(/\.[^.]+$/, '').slice(0, 40); draw(); say('Press Read it.'); }
     else if (/\.(writn|json)$/i.test(f.name)) openHand(await f.text());
     else if (/^image\//.test(f.type)) { setTab('photo'); photo = await createImageBitmap(f, { imageOrientation: 'from-image' }); draw(); if ($('#words').value.trim()) say('Press Read it.'); else { say('Now type what it says.'); $('#words').focus(); } }
-    else say('That isn’t a picture, a font or a hand.', true);
+    else say('That isn’t a picture, a font or a saved style.', true);
   } catch (e) { say('Couldn’t open ' + f.name + '. Try a JPG, PNG, TTF or OTF.', true); }
 }
 addEventListener('dragover', e => { e.preventDefault(); sheet.classList.add('over'); });
@@ -174,20 +174,20 @@ $('#stop').onclick = () => { stop = true; };
 const DIALS = [['weight', 'Weight'], ['width', 'Width'], ['slant', 'Slant'], ['xheight', 'Height of small letters'], ['contrast', 'Thick and thin'], ['ornament', 'Ornament'], ['hand', 'Type to handwriting']];
 function use(h) {
   $('#use').hidden = false; if (writer) return writer.setHand(h, { ms: 700 });
-  writer = A.writer($('#use .write'), model, { fit: true, max: 130, pad: 44, align: 'left', breathe: 0.06 }); writer.ink.lines = 0;
+  writer = A.writer($('#use .write'), model, { fit: true, max: 130, pad: 44, align: 'left', breathe: 0.06 }); writer.ink.lines = 0; new window.WritnKnobs($('#knobs'), writer);
   $('#dials').innerHTML = DIALS.map(([k, n]) => `<label>${n}<input type="range" min="-2.5" max="2.5" step="0.05" value="0" data-ax="${k}"></label>`).join('') + '<label>How much letters differ<input type="range" min="0" max="3" step="0.05" value="1" data-ax="vary"></label><label>How eagerly they fuse<input type="range" min="0.004" max="0.09" step="0.002" value="0.02" data-ax="soft"></label>';
   $('#dials').addEventListener('input', e => { const k = e.target.dataset.ax, v = +e.target.value; if (k === 'vary') { writer.o.vary = v; writer.rewrite(); } else if (k === 'soft') { writer.o.soft = v; writer.wake(); } else writer.setAxis(k, v); });
   $('#dials').addEventListener('dblclick', e => { if (e.target.dataset.ax) { e.target.value = e.target.defaultValue; e.target.dispatchEvent(new Event('input', { bubbles: true })); } });
-  writer.setHand(h, { snap: true }); writer.start('I never wrote this sentence. My hand did, and no two of these letters are the same.');
+  writer.setHand(h, { snap: true }); writer.start('Nobody drew these letters. They were made just now, and no two are the same.');
 }
-function openHand(t) { try { const h = window.WritnFile.open(model, t); hand = h; $('#name').value = h.name; use(h); $('#use').scrollIntoView(); } catch (e) { say(e instanceof SyntaxError ? 'That isn’t a WRITN hand.' : e.message, true); sheet.scrollIntoView(); } }
-$('#keep').onclick = async () => { hand.name = $('#name').value || 'My hand'; A.save(new Blob([await window.WritnFile.pack(model, hand)], { type: 'application/json' }), (hand.name.replace(/[^\w -]/g, '') || 'hand') + '.writn'); };
+function openHand(t) { try { const h = window.WritnFile.open(model, t); hand = h; $('#name').value = h.name; use(h); $('#use').scrollIntoView(); } catch (e) { say(e instanceof SyntaxError ? 'That isn’t a WRITN style.' : e.message, true); sheet.scrollIntoView(); } }
+$('#keep').onclick = async () => { hand.name = $('#name').value || 'My lettering'; A.save(new Blob([await window.WritnFile.pack(model, hand)], { type: 'application/json' }), (hand.name.replace(/[^\w -]/g, '') || 'hand') + '.writn'); };
 $('#open').onclick = () => $('#openf').click(); $('#openf').onchange = async e => { if (e.target.files[0]) openHand(await e.target.files[0].text()); e.target.value = ''; };
 $('#again').onclick = () => writer.reroll();
 $('#cont').onclick = e => { writer.ink.lines = writer.ink.lines ? 0 : 1; e.currentTarget.setAttribute('aria-pressed', String(!!writer.ink.lines)); writer.wake(); };
 $('#png').onclick = async () => A.save(await writer.picture(), 'writn.png');
 $('#matter').onchange = async e => {
-  const m = e.target.value, n = $('#name').value || 'My hand'; e.target.value = ''; if (!m) return;
+  const m = e.target.value, n = $('#name').value || 'My lettering'; e.target.value = ''; if (!m) return;
   if (await window.WritnFile.share(model, writer, n)) location.href = `../matter/${m}/?src=${encodeURIComponent(n)}`; else { $('#lp').textContent = 'This browser won’t store the hand, so it can’t be carried to another page.'; $('#learn').scrollIntoView(); }
 };
 window.WritnTeach = { learn, take, get result() { return result; }, get hand() { return hand; }, get writer() { return writer; } };   // for tools/

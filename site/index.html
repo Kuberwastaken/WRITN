@@ -8,13 +8,14 @@
 <meta property="og:title" content="WRITN"><meta property="og:description" content="Every font is a box. WRITN learns the style of any lettering and writes new letters in it as you type."><meta property="og:image" content="https://kuber.studio/WRITN/og.png"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.svg"><link rel="stylesheet" href="writn.css">
 <style>
-#hero { height: calc(100svh - 57px - 214px); min-height: 330px; }
-.desk { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr) auto; gap: 14px 34px; align-items: start; min-height: 214px; padding-block: 20px 24px; background: var(--case); border-block: 1px solid var(--lo); box-shadow: inset 0 1px 0 var(--hi); }
-.desk .glass { height: 140px; touch-action: none; }
+#hero { height: calc(100svh - 57px - 284px); min-height: 330px; }
+.desk { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px 34px; align-items: start; min-height: 284px; padding-block: 20px 24px; background: var(--case); border-block: 1px solid var(--lo); box-shadow: inset 0 1px 0 var(--hi); }
+.desk .glass { height: 104px; touch-action: none; }
 #ruler { cursor: ew-resize; }
 #nums { cursor: ns-resize; }
-.keys { display: grid; gap: 9px; padding-top: 0; }
-.keys .btn { justify-content: flex-start; min-width: 136px; }
+.row2 { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 16px 34px; align-items: center; justify-content: space-between; }
+.keys { display: flex; flex-wrap: wrap; gap: 9px; }
+.keys output { align-self: center; min-width: 5.6em; font-size: 14px; color: var(--dim); font-variant-numeric: tabular-nums; }
 
 section.s { padding-block: clamp(52px, 7vw, 104px); }
 .two { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 20px 6vw; align-items: end; }
@@ -68,25 +69,25 @@ section.press { padding-bottom: 0; }
 .lim ul { margin: 8px 0 0; padding: 0; list-style: none; color: var(--dim); }
 .lim li { padding-block: 9px; border-top: 1px solid var(--rule); }
 .end { height: min(66vh, 540px); border-top: 1px solid var(--rule); }
-@media (max-width: 1020px) { .desk { grid-template-columns: 1fr 1fr; } .keys { grid-column: 1 / -1; display: flex; } .keys .btn { flex: 1; min-width: 0; padding-inline: 10px; justify-content: center; } .steps { grid-template-columns: 1fr 1fr; } #hero { height: 52svh; } }
+@media (max-width: 1020px) { .steps { grid-template-columns: 1fr 1fr; } #hero { height: 52svh; } }
 @media (max-width: 680px) { .desk, .two, .same, .rig, .lim { grid-template-columns: minmax(0, 1fr); } .five a, .five a:nth-child(-n+2) { grid-column: 1 / -1; } .pad { max-width: 340px; } #guess { min-height: 300px; } .atlas { height: 440px; } .steps { gap: 24px 16px; } .under { flex-wrap: wrap; } .press .write { height: 66svh; } }
 </style>
 </head>
 <body>
-<header class="bar wrap"><a class="mark" href="./" aria-label="WRITN, home"><canvas class="head" data-say="WRITN" data-in="Permanent Marker" style="height:34px"></canvas></a>
+<header class="bar wrap"><a class="mark" href="./" aria-label="WRITN, home"><canvas class="head" data-say="WRITN" data-in="Shrikhand" style="height:34px"></canvas></a>
   <nav><a href="teach/">Teach</a><a href="#map">Map</a><a href="#poster">Poster</a><a href="#matter">Matter</a><a href="#how">How</a></nav>
-  <div class="go"><a href="https://github.com/Kuberwastaken/WRITN">GitHub</a><a class="btn full" href="teach/">Teach it your hand</a></div></header>
+  <div class="go"><a href="https://github.com/Kuberwastaken/WRITN">GitHub</a><a class="btn full" href="teach/">Teach it something</a></div></header>
 
 <main>
 <label class="write" id="hero"><span class="sr">Type here. The letters are made as you type.</span><canvas></canvas><textarea spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="120">writn</textarea><span class="load" role="status">Fetching the model…</span></label>
 <section class="desk wrap" aria-label="Controls for the word above">
   <div><div class="lab"><span>Tune between letterings</span><b id="stop"></b></div><div class="glass" id="ruler" role="slider" tabindex="0" aria-label="Lettering" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0"><canvas></canvas></div></div>
   <div><div class="lab"><span>A style is 64 numbers. Move one</span><b id="num"></b></div><div class="glass" id="nums"><canvas></canvas></div></div>
-  <div><div class="lab" aria-hidden="true">&nbsp;</div><div class="keys"><button class="btn" id="again">Write it again</button><button class="btn" id="lines" aria-pressed="true">Contours</button><button class="btn" id="play" aria-pressed="false">Scan</button></div></div>
+  <div class="row2"><div id="knobs" role="group" aria-label="Bend the ink"></div><div class="keys"><output id="no" aria-live="polite"></output><button class="btn" id="points" aria-pressed="true">Points</button><button class="btn" id="lines" aria-pressed="true">Contours</button><button class="btn" id="play" aria-pressed="false">Scan</button><button class="btn" id="plain">Reset</button><button class="btn full" id="wild">Go wild</button></div></div>
 </section>
 
 <section class="s wrap two"><h1>Every font you’ve ever used is a box. This one writes.</h1>
-  <div><p>In the 1450s a letter became a block of metal so it was convenient to reuse. Almost six centuries later, every digital font still fakes that block and stamps it out the same way.</p><p>WRITN learns what makes a piece of lettering itself, then makes new letters in it as you type. Click the word above and type over it.</p></div></section>
+  <div><p>In the 1450s a letter became a block of metal so it was convenient to reuse. Almost six centuries later, every digital font still fakes that block and stamps it out the same way.</p><p>WRITN learns what makes a piece of lettering itself, then makes new letters in it as you type. Click the word above and type over it. Or pull one of its points: in a font that moves one corner of one letter, and here the model finds the style that would put it there and rewrites the whole word.</p></div></section>
 
 <section class="same wrap" aria-label="A font and WRITN, writing the same letter">
   <div><h2 class="plain">A font has one, and repeats it</h2><div class="cells" id="cells" aria-hidden="true"></div></div>
@@ -94,8 +95,8 @@ section.press { padding-bottom: 0; }
   <div class="under"><input id="which" maxlength="1" value="e" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Letter"><span>Try another letter in both</span><output id="made"></output></div>
 </section>
 
-<section class="s teach"><div class="wrap"><div class="two"><div><h2 class="sr">Show it a letter</h2><canvas class="head" data-say="Show it a letter" data-in="Covered By Your Grace"></canvas></div>
-  <p>Write the letter it asks for, your way. After one it has a guess at your style and writes the rest. Each letter you add corrects the guess. On the <a href="teach/">Teach page</a> you give it a whole page or a photo, and it trains on that in your browser.</p></div>
+<section class="s teach"><div class="wrap"><div class="two"><div><h2 class="sr">Show it a letter</h2><canvas class="head" data-say="Show it a letter" data-in="Rye"></canvas></div>
+  <p>Draw the letter it asks for, as strange as you like. After one it has a guess at the style and writes the rest. Each letter you add corrects the guess. On the <a href="teach/">Teach page</a> you give it a sign, a poster, a font or a page of your own writing, and it trains on that in your browser.</p></div>
   <div class="rig"><div><div class="glass pad" id="pad"><canvas width="720" height="720" aria-label="Drawing area"></canvas></div><div class="acts"><button class="btn full" id="ok" disabled>That’s my a</button><button class="btn" id="wipe">Wipe</button><button class="btn" id="over">Start over</button></div></div>
   <label class="write" id="guess"><span class="sr">Type in the style you are showing it</span><canvas></canvas><textarea spellcheck="false" autocapitalize="off" maxlength="160"></textarea></label></div></div></section>
 
@@ -106,7 +107,7 @@ section.press { padding-bottom: 0; }
 <section class="s press" id="poster"><div class="wrap two"><div><h2 class="sr">Take the line away</h2><canvas class="head" data-say="Take the line away" data-in="Bebas Neue"></canvas></div><p>A letter that isn’t a box can be any size its neighbours allow. Move across the poster, or click it and type your own. Each word is a row.</p></div>
   <label class="write"><span class="sr">Type words for the poster</span><canvas></canvas><textarea spellcheck="false" autocapitalize="off" maxlength="60">Letters need ROOM</textarea></label><div class="wrap skins" role="group" aria-label="Lettering of the poster"></div></section>
 
-<section class="s wrap" id="matter"><div class="two"><div><h2 class="sr">What is a letter made of?</h2><canvas class="head" data-say="Made of what?" data-in="Shrikhand"></canvas></div><p>Style is half of it. These five take any lettering, including one you taught, and give it a substance. All of them are for typing on.</p></div>
+<section class="s wrap" id="matter"><div class="two"><div><h2 class="sr">What is a letter made of?</h2><canvas class="head" data-say="Made of what?" data-in="Chango"></canvas></div><p>Style is half of it. These five take any lettering, including one you taught, and give it a substance. All of them are for typing on.</p></div>
   <div class="five">
     <a href="matter/melt/"><img src="matter/melt/shot.webp" alt="Melt: the word LOUD in swollen blue, with icy and melting words under it" loading="lazy"><b>Melt</b>A letter is a field. Neighbours fuse, and the matter follows what you say.</a>
     <a href="matter/heap/"><img src="matter/heap/shot.webp" alt="Heap: fat letters piled on a yellow page" loading="lazy"><b>Heap</b>A letter is a body. They fall, lean, squash and fill the page.</a>
@@ -116,13 +117,13 @@ section.press { padding-bottom: 0; }
   </div></section>
 
 <section class="s how" id="how"><div class="wrap"><h2 class="sr">How it works</h2><canvas class="head" data-say="How it works" data-in="Space Mono"></canvas>
-  <ol class="steps"><li><canvas data-step="read" aria-hidden="true"></canvas><b>Read</b>A small network looks at each letter it is shown and votes for a style, 64 numbers. The votes are pooled.</li><li><canvas data-step="write" aria-hidden="true"></canvas><b>Write</b>A second network takes the style and a character and makes a map of how far every point is from ink. Every keypress gets a slightly different style.</li><li><canvas data-step="set" aria-hidden="true"></canvas><b>Set</b>Each letter is fitted against the shape beside it, with the spacing and wobble measured from your page.</li><li><canvas data-step="fuse" aria-hidden="true"></canvas><b>Fuse</b>The maps are added into one before anything is drawn, so letters can touch and join.</li></ol>
-  <div class="lim"><div><h3 class="plain">The numbers</h3><ul id="facts"></ul></div><div><h3 class="plain">What it can’t do yet</h3><ul><li>Anything beyond Latin letters, figures and common punctuation.</li><li>Outlines, inlines, texture and colour. It learns shape.</li><li>Very ornate capitals, which come out simplified.</li><li>Tangled cursive, unless the page it learns from is clean.</li></ul></div></div></div></section>
+  <ol class="steps"><li><canvas data-step="read" aria-hidden="true"></canvas><b>Read</b>A small network looks at each letter it is shown and votes for a style, 64 numbers. The votes are pooled.</li><li><canvas data-step="write" aria-hidden="true"></canvas><b>Write</b>A second network takes the style and a character and makes a map of how far every point is from ink. Every keypress gets a slightly different style.</li><li><canvas data-step="set" aria-hidden="true"></canvas><b>Set</b>Each letter is fitted against the shape beside it, with the spacing measured from whatever you showed it.</li><li><canvas data-step="fuse" aria-hidden="true"></canvas><b>Fuse</b>The maps are added into one before anything is drawn, so letters can touch and join.</li></ol>
+  <div class="lim"><div><h3 class="plain">The numbers</h3><ul id="facts"></ul></div><div><h3 class="plain">What it can’t do yet</h3><ul><li>Write beyond Latin letters, figures and common punctuation.</li><li>Learn hollow, striped or textured lettering. It learns the shape, and the knobs do the rest.</li><li>Keep very fine ornament, which comes out simplified.</li><li>Colour.</li></ul></div></div></div></section>
 
 <label class="write end"><span class="sr">Type anything</span><canvas></canvas><textarea id="endt" spellcheck="false" autocapitalize="off" maxlength="200"></textarea></label>
 </main>
 <footer class="wrap"><span>Made by <a href="https://kuber.studio">Kuber Mehta</a>. The small text is Arial, for comparison.</span><nav><a href="teach/">Teach</a><a href="https://github.com/Kuberwastaken/WRITN">GitHub</a><a href="llms.txt">For machines</a><a href="credits.html">Credits and licences</a></nav></footer>
 
-<script src="vendor/tf.min.js"></script><script src="matter/shared/writn-core.js"></script><script src="js/model.js"></script><script src="js/page.js"></script><script src="js/read.js"></script><script src="js/app.js" data-root=""></script><script src="js/poster.js"></script><script src="js/home.js"></script>
+<script src="vendor/tf.min.js"></script><script src="matter/shared/writn-core.js"></script><script src="js/model.js"></script><script src="js/page.js"></script><script src="js/read.js"></script><script src="js/app.js" data-root=""></script><script src="js/knobs.js"></script><script src="js/points.js"></script><script src="js/poster.js"></script><script src="js/home.js"></script>
 </body>
 </html>
