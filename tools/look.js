@@ -1,0 +1,5 @@
+// node look.js <page> <name> [--w 1440 --h 900 --dark 1 --mobile 1 --wait 3000 --full 1 --js "..." --at "#sel"]   -> shots/<name>.png
+const { serve, open, wait } = require('./browser'), path = require('path'), a = process.argv.slice(2), o = {}; for (let i = 2; i < a.length; i += 2) o[a[i].slice(2)] = a[i + 1];
+(async () => { const s = await serve(), { b, page, errors } = await open({ w: +o.w || 1440, h: +o.h || 900, dark: o.dark, mobile: o.mobile, dpr: +o.dpr || 1 }); await page.goto(s.url + a[0]); await wait(+o.wait || 5000);
+  if (o.js) { console.log(JSON.stringify(await page.evaluate(o.js))); await wait(+o.then || 1200); } if (o.at) { await page.evaluate(q => document.querySelector(q).scrollIntoView({ block: 'start', behavior: 'instant' }), o.at); await wait(+o.then || 2500); }
+  require('fs').mkdirSync(path.join(__dirname, 'shots'), { recursive: true }); await page.screenshot({ path: path.join(__dirname, 'shots', a[1] + '.png'), fullPage: !!o.full }); console.log(await page.evaluate(() => 'sideways scroll: ' + (document.documentElement.scrollWidth - innerWidth))); console.log(errors.join('\n') || 'no errors'); await b.close(); s.close(); })();

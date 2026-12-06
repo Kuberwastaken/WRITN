@@ -1,0 +1,1 @@
+{ "name": "writn-tools", "private": true, "type": "commonjs", "scripts": { "test": "node test.js" }, "dependencies": { "puppeteer-core": "^23.11.1" } }

@@ -1,0 +1,5 @@
+// Walk a page top to bottom and save what each screen looks like: node tour.js <page> <name> [w] [h] [dark|light] [mobile]
+const { serve, open, wait } = require('./browser'), path = require('path'); const [pg, name, w = 1440, h = 900, theme = 'light', mobile] = process.argv.slice(2);
+(async () => { const s = await serve(), { b, page, errors } = await open({ w: +w, h: +h, mobile: !!mobile }); await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: theme }]); await page.goto(s.url + pg); await wait(14000); const H = await page.evaluate(() => document.documentElement.scrollHeight); let i = 0; require('fs').mkdirSync(path.join(__dirname, 'shots'), { recursive: true });
+  for (let y = 0; y < H; y += h - 60) { await page.evaluate(y => scrollTo({ top: y, behavior: 'instant' }), y); await wait(i ? 3500 : 500); await page.screenshot({ path: path.join(__dirname, 'shots', `${name}-${i++}.png`) }); }
+  console.log(i, 'screens, height', H, 'sideways', await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), errors.join('\n') || 'no errors'); await b.close(); s.close(); })();
