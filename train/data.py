@@ -19,7 +19,7 @@ class Letters:
         s.ids = np.array([i for i, f in enumerate(s.info) if held_out(f["family"]) == (split == "test")])
         fam = {}
         for i in s.ids: fam.setdefault(s.info[i]["family"], []).append(i)
-        boost = {"HANDWRITING": 2.5, "DISPLAY": 1.5}
+        boost = {"HANDWRITING": 1.8, "DISPLAY": 3.0}
         w = np.array([boost.get(s.info[i]["category"], 1) / len(fam[s.info[i]["family"]]) for i in s.ids])
         s.w = w / w.sum(); s.rng = np.random.default_rng(seed)
 

@@ -5,6 +5,7 @@ import torch, torch.nn.functional as F
 from common import CLIP, ZDIM
 from data import Letters, rough
 from model import Encoder, Decoder, pool
+from wild import recipe, bend
 
 TARGETS = 12
 EDGE = 0.06 / CLIP        # a band this wide around the outline counts most
@@ -25,11 +26,13 @@ def iou(p, t):
     return ((a & b).flatten(1).sum(1) / (a | b).flatten(1).sum(1).clamp(min=1)).mean().item()
 
 
-def evaluate(E, D, data, refs=8, rounds=6):
+def evaluate(E, D, data, refs=8, rounds=6, share=0.0):
     data.rng = __import__("numpy").random.default_rng(1); s = [0, 0, 0]
     with torch.no_grad():
         for _ in range(rounds):
-            rx, rc, tx, tc, _ = data.batch(24, refs, 8); v, w, logit = E(rough(rx)[:, None], rc)
+            rx, rc, tx, tc, ta = data.batch(24, refs, 8)
+            if share: R = recipe(24, share); (rx, _), (tx, _) = bend(rx, torch.zeros(len(rx)), R, refs), bend(tx, ta, R, 8)
+            v, w, logit = E(rough(rx)[:, None], rc)
             z = pool(v, w, 24).repeat_interleave(8, 0); p, _ = D(z, tc)
             s[0] += field_loss(p, tx).item() / rounds; s[1] += iou(p, tx) / rounds; s[2] += (logit.argmax(1) == rc).float().mean().item() / rounds
     return s
@@ -37,7 +40,7 @@ def evaluate(E, D, data, refs=8, rounds=6):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("--data", required=True); ap.add_argument("--hours", type=float, default=4)
-    ap.add_argument("--lr", type=float, default=2e-3); ap.add_argument("--threads", type=int, default=9); a = ap.parse_args()
+    ap.add_argument("--again", action="store_true", help="start the clock and the learning rate over from the saved weights"); ap.add_argument("--lr", type=float, default=2e-3); ap.add_argument("--threads", type=int, default=9); a = ap.parse_args()
     torch.set_flush_denormal(True)
     if sys.platform == "win32":                 # keep a laptop awake while this runs
         import ctypes; ctypes.windll.kernel32.SetThreadExecutionState(0x80000001)
@@ -48,7 +51,7 @@ if __name__ == "__main__":
     opt = torch.optim.AdamW(ps, lr=a.lr, betas=(0.9, 0.98), weight_decay=0.01); step = 0; spent = 0.0
     avg = copy.deepcopy((E, D))
     if ck.exists():
-        c = torch.load(ck); E.load_state_dict(c["E"]); D.load_state_dict(c["D"]); avg[0].load_state_dict(c["Ea"]); avg[1].load_state_dict(c["Da"]); opt.load_state_dict(c["opt"]); step, spent = c["step"], c["spent"]
+        c = torch.load(ck); E.load_state_dict(c["E"]); D.load_state_dict(c["D"]); avg[0].load_state_dict(c["Ea"]); avg[1].load_state_dict(c["Da"]); opt.load_state_dict(c["opt"]); step, spent = c["step"], 0.0 if a.again else c["spent"]
     t0 = last = time.time(); run = [0.0] * 3; n = 0
 
     def save():
@@ -60,6 +63,7 @@ if __name__ == "__main__":
         for g in opt.param_groups: g["lr"] = a.lr * min(1, (step + 1) / 400) * (0.03 + 0.97 * 0.5 * (1 + math.cos(math.pi * u)))
         refs = (2, 4, 6)[step % 3]; fonts = 48
         rx, rc, tx, tc, ta = tr.batch(fonts, refs, TARGETS, apart=step % 2 == 0)
+        R = recipe(fonts); (rx, _), (tx, ta) = bend(rx, torch.zeros(len(rx)), R, refs), bend(tx, ta, R, TARGETS)
         v, w, logit = E(rough(rx)[:, None], rc); z = pool(v, w, fonts)
         noisy = z + 0.04 * torch.randn_like(z)                # nearby styles must also be letters
         p, adv = D(noisy.repeat_interleave(TARGETS, 0), tc)
@@ -73,7 +77,7 @@ if __name__ == "__main__":
         for i, x in enumerate((lf, la, lr_)): run[i] += x.item()
         n += 1
         if step % 1000 == 0:
-            e = evaluate(*avg, te)
-            print(f"{step} {u*100:.0f}% {(time.time()-last)/n:.2f}s/step  field {run[0]/n:.4f} adv {run[1]/n:.4f} read {run[2]/n:.3f} | unseen families: field {e[0]:.4f} overlap {e[1]:.3f} read {e[2]:.3f}", flush=True)
+            e = evaluate(*avg, te); b = evaluate(*avg, te, share=1.0)
+            print(f"{step} {u*100:.0f}% {(time.time()-last)/n:.2f}s/step  field {run[0]/n:.4f} adv {run[1]/n:.4f} read {run[2]/n:.3f} | unseen families: field {e[0]:.4f} overlap {e[1]:.3f} read {e[2]:.3f} | bent: overlap {b[1]:.3f} read {b[2]:.3f}", flush=True)
             run = [0.0] * 3; n = 0; save(); last = time.time()
     save(); print("done", step)
