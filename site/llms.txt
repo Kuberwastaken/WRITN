@@ -1,0 +1,24 @@
+# WRITN
+> Lettering that is made as you type instead of looked up. A 6-million-weight model turns a few letters into a style (64 numbers) and a style plus a character into a signed distance field. Static site, no server, no API key. Everything runs in the visitor's browser with TensorFlow.js and WebGL2.
+
+## Use it from a page
+Load in this order: vendor/tf.min.js, js/model.js, js/page.js, js/read.js (reading pictures), js/hand.js (.writn files).
+
+    const model = await WritnModel.load('model/');
+    const z = await model.read([{ ch: 'a', field }, { ch: 'n', field }]);   // Float32Array(64)
+    const [g] = await model.write([{ ch: 'R', z }]);                        // { ch, field: Float32Array(4096), adv }
+    const hand = await model.learn(samples, { onStep });                    // fine-tunes; pass to write(items, hand)
+    const { samples, rhythm } = await WritnRead.image(model, image, 'what it says\nline by line');
+    const w = new WritnWriter(canvas, model, { fit: true }); w.setHand(hand); w.setText('Hello');
+
+A field is 64x64, row-major, covering x -0.3 to 1.2 em and y -1.0 to 0.5 em (y down, baseline at 0, capital H 0.7 em tall). Values are distance to the outline divided by 0.2 em, positive inside the ink, clipped to -1..1.
+Characters: a-z A-Z 0-9 . , ! ? ' " - : ; ( ) & / @ # + = *
+
+## .writn files
+JSON: writn (1), name, model (training step the hand belongs to), zs (four styles of 64 numbers, one per depth of the network), rhythm {gap, space, drift, lean, scale} in em, spread (64 numbers, how much the writer varies, or null), delta (layer name to {f16: base64 of little-endian half floats}, the change from the published weights), own (chars, zs and delta again, for the letters the writer showed).
+
+## Pages
+- [Write](./): type on the first picture, slide between letterings, drag the 64 numbers, cross the map
+- [Teach](teach/): handwriting, a photo or a font in; a hand out
+- Matter: [Melt](matter/melt/), [Heap](matter/heap/), [Ductus](matter/ductus/), [Mycel](matter/mycel/), [Murmur](matter/murmur/)
+- [Credits](credits.html): every family the model was trained on

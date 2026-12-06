@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teach WRITN</title>
+<meta name="description" content="Write a page, photograph a sign or drop a font. A small model trains on it in your browser, then you type in it.">
+<link rel="icon" href="../icon.svg"><link rel="stylesheet" href="../writn.css">
+<style>
+.give { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 330px); background: var(--case); border-bottom: 1px solid var(--lo); padding: 22px max(4vw, 18px) 26px; gap: 28px; }
+.sheet { min-height: min(64vh, 600px); background: #fff; }
+.sheet > canvas { touch-action: none; cursor: crosshair; }
+.sheet.photo > canvas { cursor: default; }
+.sheet.over::after { content: "Drop it here"; position: absolute; inset: 0; display: grid; place-items: center; background: rgb(255 255 255 / .92); color: #17181a; font-size: 22px; outline: 2px solid var(--sig); outline-offset: -10px; }
+.side { display: flex; flex-direction: column; gap: 15px; }
+.side h1 { margin: 0; font-size: 26px; line-height: 1.15; letter-spacing: -.02em; }
+.side p { font-size: 14px; color: var(--dim); }
+.side label.t { font-size: 13px; color: var(--dim); display: grid; gap: 6px; }
+.side textarea { width: 100%; min-height: 92px; padding: 10px; border: 1px solid var(--lo); border-radius: 4px; background: var(--glass); color: var(--text); font-size: 16px; line-height: 1.4; resize: vertical; box-shadow: inset 0 1px 3px rgb(0 0 0 / .13); }
+.tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+.tabs .btn { padding: 0 6px; }
+.pair { display: flex; flex-wrap: wrap; gap: 8px; }
+.pair .btn { flex: 1; }
+.side .end { margin-top: auto; display: grid; gap: 10px; }
+.side .say { min-height: 3em; color: var(--text); }
+.side .say.bad { color: #b3260a; }
+.learn { padding-block: 30px 34px; display: grid; grid-template-columns: minmax(200px, 280px) minmax(0, 1fr); gap: 20px 40px; align-items: start; scroll-margin-top: 57px; }
+.learn h2 { margin: 0 0 6px; font-size: 22px; letter-spacing: -.01em; }
+.learn p { font-size: 14px; color: var(--dim); }
+.scope { height: 110px; margin: 16px 0 14px; }
+.abc { width: 100%; display: block; }
+.use { border-top: 1px solid var(--rule); }
+.use .write { height: min(62vh, 580px); }
+.panel { background: var(--case); border-block: 1px solid var(--lo); box-shadow: inset 0 1px 0 var(--hi); }
+.dials { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px 30px; padding-block: 22px 10px; }
+.dials label { font-size: 13px; color: var(--dim); display: grid; gap: 2px; }
+.acts { display: flex; flex-wrap: wrap; gap: 9px; padding-block: 12px 26px; align-items: center; }
+.acts input[aria-label] { min-height: 42px; padding: 0 12px; border: 1px solid var(--lo); border-radius: 4px; background: var(--glass); color: var(--text); width: 180px; box-shadow: inset 0 1px 3px rgb(0 0 0 / .13); }
+.acts .sp { flex: 1; }
+select.btn option { color: #17181a; background: #fff; }
+@media (prefers-color-scheme: dark) { .side .say.bad { color: #ff9a80; } }
+@media (max-width: 800px) { .give, .learn { grid-template-columns: minmax(0, 1fr); } .sheet { min-height: 400px; } .acts .sp { display: none; } }
+</style>
+</head>
+<body>
+<header class="bar wrap"><a class="mark" href="../" aria-label="WRITN, home"><canvas class="head" data-say="WRITN" data-in="Permanent Marker" style="height:34px"></canvas></a>
+  <nav><a href="./" aria-current="page">Teach</a><a href="../#map">Map</a><a href="../#poster">Poster</a><a href="../#matter">Matter</a><a href="../#how">How</a></nav></header>
+<main>
+<section class="give">
+  <div class="glass sheet" id="sheet"><canvas aria-label="The page being read"></canvas></div>
+  <div class="side">
+    <h1>Give it some lettering</h1>
+    <div class="tabs" role="group" aria-label="Where the lettering comes from"><button class="btn" data-tab="pen" aria-pressed="true">Write</button><button class="btn" data-tab="photo" aria-pressed="false">Photo</button><button class="btn" data-tab="font" aria-pressed="false">Font</button></div>
+    <p id="tip"></p>
+    <label class="t" id="wordsl"><span>What it says, line by line</span><textarea id="words" spellcheck="false"></textarea></label>
+    <label class="t" id="penl"><span>Pen width</span><input type="range" id="pen" min="2" max="26" value="7" step="0.5"></label>
+    <div class="pair"><button class="btn" id="undo">Undo</button><button class="btn" id="wipe">Wipe</button><button class="btn" id="pick" hidden>Choose a file</button><input type="file" id="file" hidden></div>
+    <div class="end"><p class="say" id="say" role="status">Fetching the model…</p><button class="btn full" id="read" disabled>Read it</button><button class="btn" id="mine" disabled>Use Kuber’s cursive</button></div>
+  </div>
+</section>
+<section class="learn wrap" id="learn" hidden>
+  <div><h2 id="lt">Learning</h2><p id="lp"></p><div class="glass scope"><canvas class="curve" aria-label="Error while learning"></canvas></div><div class="pair"><button class="btn" id="stop">That’s enough</button></div></div>
+  <canvas class="abc" id="abc" role="img" aria-label="The whole character set, written by the model as it learns"></canvas>
+</section>
+<section class="use" id="use" hidden>
+  <label class="write"><span class="sr">Type in the lettering you taught</span><canvas></canvas><textarea spellcheck="false" autocapitalize="off" maxlength="460"></textarea></label>
+  <div class="panel"><div class="dials wrap" id="dials"></div>
+  <div class="acts wrap"><input id="name" aria-label="Name of this hand" value="My hand" maxlength="40"><button class="btn full" id="keep">Save the hand</button><button class="btn" id="open">Open a hand</button><input type="file" id="openf" accept=".writn,application/json" hidden><span class="sp"></span><button class="btn" id="again">Write it again</button><button class="btn" id="cont" aria-pressed="false">Contours</button><button class="btn" id="png">Save a picture</button>
+    <select class="btn" id="matter" aria-label="Give it a substance"><option value="">Give it a substance…</option><option value="melt">Melt</option><option value="heap">Heap</option><option value="ductus">Ductus</option><option value="mycel">Mycel</option><option value="murmur">Murmur</option></select></div></div>
+</section>
+</main>
+<footer class="wrap"><span>Your page, the training and the result stay in this browser.</span><nav><a href="../">WRITN</a><a href="https://github.com/Kuberwastaken/WRITN">GitHub</a><a href="../llms.txt">For machines</a><a href="../credits.html">Credits and licences</a></nav></footer>
+<script src="../vendor/tf.min.js"></script><script src="../matter/shared/hand-data.js"></script><script src="../matter/shared/writn-core.js"></script><script src="../js/model.js"></script><script src="../js/page.js"></script><script src="../js/read.js"></script><script src="../js/hand.js"></script><script src="../js/app.js" data-root="../"></script><script src="../js/teach.js"></script>
+</body>
+</html>

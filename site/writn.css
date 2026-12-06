@@ -1,0 +1,72 @@
+/* VOICE   a well-made instrument: quiet housing, exact legends, nothing that does not do something
+   IDEA    paper and machine. What is written is ink on white paper; what you operate is a grey faceplate
+   PICTURE the passage as one body of ink, contour lines round the whole word
+   COLOUR  aluminium, white, black legends, ballpoint blue ink; orange only for needles, lamps and wet ink
+   TYPE    everything large is written by the model; legends are Arial, the control group */
+:root {
+  color-scheme: light;
+  --paper: #fff; --ink: #1b2be0; --contour: #7f89ee; --text: #17181a; --dim: #595d61; --rule: #d5d7d8;
+  --case: #e7e8e8; --hi: #f6f7f7; --lo: #bfc2c4; --glass: #fbfbfa; --sig: #f2460d; --mark: #f2460d;
+}
+@media (prefers-color-scheme: dark) {
+  :root { color-scheme: dark; --paper: #131416; --ink: #f0f0ec; --contour: #5562e8; --text: #e9eaea; --dim: #a0a5a9; --rule: #303337; --case: #222427; --hi: #34373b; --lo: #0b0c0d; --glass: #17181b; --sig: #ff5a24; --mark: #ff5a24; }
+}
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; scroll-padding-top: 57px; }
+body { margin: 0; background: var(--paper); color: var(--text); font: 16px/1.5 Arial, "Liberation Sans", Helvetica, sans-serif; overflow-x: clip; -webkit-font-smoothing: antialiased; }
+a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+p { margin: 0; text-wrap: pretty; }
+button, input, textarea, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--sig); outline-offset: 3px; }
+.wrap { padding-inline: max(4vw, 18px); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 6px 30px; height: 57px; background: var(--paper); border-bottom: 1px solid var(--rule); font-size: 15px; }
+.bar a { text-decoration: none; }
+.bar nav { display: flex; gap: 26px; }
+.bar nav a { color: var(--dim); }
+.bar nav a:hover, .bar nav a[aria-current] { color: var(--text); }
+.bar .mark { display: block; width: 92px; height: 34px; }
+.bar .mark canvas { width: 100%; height: 100%; display: block; }
+.bar .go { margin-left: auto; display: flex; gap: 20px; align-items: center; }
+
+/* a key: it has a top, an edge and some travel. A key that latches carries a lamp */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 40px; padding: 0 16px; border: 1px solid var(--lo); border-radius: 5px; background: linear-gradient(var(--hi), var(--case)); color: var(--text); font-size: 14px; line-height: 1; text-decoration: none; cursor: pointer; white-space: nowrap; box-shadow: 0 2px 0 var(--lo); transition: transform .06s, box-shadow .06s; }
+.btn:hover { background: var(--hi); }
+.btn:active { transform: translateY(2px); box-shadow: 0 0 0 var(--lo); }
+.btn[disabled] { opacity: .45; pointer-events: none; }
+.btn[aria-pressed]::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--lo); }
+.btn[aria-pressed=true] { transform: translateY(1px); box-shadow: 0 1px 0 var(--lo); }
+.btn[aria-pressed=true]::before { background: var(--sig); }
+.btn.full { background: #1b2be0; border-color: #1320ae; color: #fff; box-shadow: 0 2px 0 #1320ae; }
+.btn.full:hover { background: #2a3af0; }
+.btn.full:active { box-shadow: 0 0 0 #1320ae; }
+
+/* a window let into the housing */
+.glass { position: relative; background: var(--glass); border: 1px solid var(--lo); border-radius: 4px; box-shadow: inset 0 1px 3px rgb(0 0 0 / .13); overflow: hidden; }
+.glass > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.lab { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; line-height: 1.3; color: var(--dim); margin-bottom: 8px; }
+.lab b { color: var(--text); font-weight: 400; }
+
+/* paper you can type on: the textarea is real, only its paint is hidden */
+.write { position: relative; display: block; background: var(--paper); cursor: text; }
+.write canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.write textarea { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; resize: none; opacity: 0; font-size: 16px; cursor: text; }
+.caret { position: absolute; width: 2px; background: var(--sig); pointer-events: none; opacity: 0; left: 0; top: 0; }
+.write:focus-within .caret { opacity: 1; animation: blink 1.1s steps(2, jump-none) infinite; }
+@keyframes blink { 50% { opacity: 1; } 100% { opacity: 0; } }
+.load { position: absolute; left: max(4vw, 18px); bottom: 18px; color: var(--dim); font-size: 14px; pointer-events: none; }
+.load:empty { display: none; }
+.head { display: block; width: 100%; height: clamp(58px, 7vw, 104px); }
+
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 30px; background: transparent; cursor: ew-resize; margin: 0; }
+input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--lo); box-shadow: inset 0 1px 1px rgb(0 0 0 / .25); }
+input[type=range]::-moz-range-track { height: 4px; border-radius: 2px; background: var(--lo); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 24px; margin-top: -10px; border: 1px solid #000; border-radius: 3px; background: linear-gradient(90deg, #2a2c2f 46%, #fff 46% 54%, #2a2c2f 54%); }
+input[type=range]::-moz-range-thumb { width: 12px; height: 22px; border: 1px solid #000; border-radius: 3px; background: linear-gradient(90deg, #2a2c2f 44%, #fff 44% 56%, #2a2c2f 56%); }
+
+footer { padding-block: 30px 40px; display: flex; flex-wrap: wrap; gap: 12px 40px; justify-content: space-between; font-size: 14px; color: var(--dim); border-top: 1px solid var(--rule); }
+footer nav { display: flex; flex-wrap: wrap; gap: 8px 22px; }
+@media (max-width: 720px) { .bar { gap: 16px; } .bar nav { gap: 15px; font-size: 14px; } .bar .mark { width: 68px; } .bar .go { display: none; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .caret { animation: none !important; } .btn { transition: none; } }
