@@ -32,8 +32,8 @@ class Model {
   constructor(info, raw) {
     this.info = info; this.chars = info.chars; this.index = new Map(Array.from(info.chars).map((c, i) => [c, i])); this.w = {};
     const bytes = new Int8Array(raw), scales = new Float32Array(info.scales);
-    for (const t of info.tensors) {                        // 8 bits a weight, one scale per output
-      const n = t.shape.reduce((a, b) => a * b, 1), c = t.shape[t.shape.length - 1], d = new Float32Array(n); for (let i = 0; i < n; i++) d[i] = bytes[t.at + i] * scales[t.scale + i % c];
+    for (const t of info.tensors) {                        // 8 bits a weight, 16 where edges depend on it, one scale per output
+      const n = t.shape.reduce((a, b) => a * b, 1), c = t.shape[t.shape.length - 1], d = new Float32Array(n), v = t.bits === 16 ? new Int16Array(raw, t.at, n) : bytes.subarray(t.at, t.at + n); for (let i = 0; i < n; i++) d[i] = v[i] * scales[t.scale + i % c];
       this.w[t.name] = tf.tensor(d, t.shape);
     }
   }
@@ -93,6 +93,15 @@ class Model {
       }
     };
     await run(rest, hand, false); await run(close, own, true); return out;
+  }
+
+  /* ---- being pulled ---- */
+  /* How should the style change so the outline of ch passes through these places? ask: [[x, y, weight]] in em.
+     off: what this particular letter adds to the style at each depth. Returns the gradient for the 64 numbers. */
+  async pull(ch, z, off, ask) {
+    const K = 4 * ask.length, ids = new Int32Array(K), wt = new Float32Array(K); ask.forEach(([x, y], i) => { const u = (x - X0) / SPAN * N - 0.5, v = (y - Y0) / SPAN * N - 0.5, a = Math.max(0, Math.min(N - 2, Math.floor(u))), b = Math.max(0, Math.min(N - 2, Math.floor(v))), p = u - a, q = v - b; ids.set([b * N + a, b * N + a + 1, (b + 1) * N + a, (b + 1) * N + a + 1], i * 4); wt.set([(1 - p) * (1 - q), p * (1 - q), (1 - p) * q, p * q], i * 4); });
+    const g = tf.tidy(() => { const id = this.ids([ch]), at = tf.tensor1d(ids, 'int32'), w = tf.tensor2d(wt, [ask.length, 4]), much = tf.tensor1d(ask.map(a => a[2])), add = off.map(o => tf.tensor2d(o, [1, Z])); return tf.grad(s => { const [f] = this.decode(this.w, add.map(o => tf.add(s, o)), id); return tf.sum(tf.mul(much, tf.square(tf.sum(tf.mul(tf.reshape(tf.gather(tf.reshape(f, [-1]), at), [ask.length, 4]), w), 1)))); })(tf.tensor2d(z, [1, Z])); });
+    const d = await g.data(); g.dispose(); return d;
   }
 
   /* ---- learning ---- */
