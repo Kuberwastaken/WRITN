@@ -1,41 +1,15 @@
 # WRITN
 
-WRITN is a static browser application for generative lettering. The playground uses 20 procedural Canvas 2D pens. TensorFlow.js and WebGL2 power local training and the Neural lab. The default playground loads no model weights.
+Browser-based generative lettering by Kuber Mehta. Static site with local neural inference and local storage.
 
-## Playground API
+- [Studio](./) pairs images with four interactive painting systems. Dropping a local photo changes the second source.
+- [Writer](writer.html) draws a passage using context, editable word rules and a freehand baseline. Ten starter identities and saved .writn files. SVG and PNG export.
+- [Teach](teach/) uses labelled drawings, transcribed photos and font files. Personal vector traces are optional.
+- [Neural lab](lab.html) explores the style space and can transfer a vector to Writer.
+- [Materials](materials.html) has 20 pens on shared centre lines.
+- [Embed](embed.html) shows the writn-text web component, its supported attributes and file input.
+- [Technical specification](spec.html) describes layout, shape inference, training and limitations.
+- [Credits](credits.html) and [geometric sources](model/structures/credits.txt).
+- [Studio sources](sources/README.md).
 
-Load js/spines.js, js/atelier.js and js/loom.js in order.
-
-    const {faces, plan, paint} = WritnLoom
-    const canvas = document.querySelector('canvas')
-    const proof = plan('Hello', faces[0].id, {seed:42, weight:1, variation:1, spread:0}, canvas.width / canvas.height)
-    paint(canvas, proof, 0)
-
-The final parameter of paint is time when called with three arguments. Optional fourth and fifth arguments are a pointer object and a transparency flag. The repertoire is 94 printable ASCII marks, spaces and line breaks.
-
-## Neural API
-
-Load vendor/tf.min.js, js/model.js, js/page.js, js/read.js and js/hand.js in order.
-
-    const model = await WritnModel.load('model/')
-    const {samples, rhythm} = await WritnRead.image(model, image, 'what it says\nline by line')
-    const hand = await model.learn(samples)
-    hand.rhythm = rhythm
-    const writer = new WritnWriter(canvas, model, {fit:true})
-    await writer.setHand(hand)
-    await writer.setText('Hello')
-    const file = await WritnFile.pack(model, hand)
-
-A generated field uses 64 × 64 signed distances in row-major order. The range is x −0.3 to 1.2 em and y −1.0 to 0.5 em with the baseline at 0. Each distance is divided by 0.2 em and positive inside the ink. The alphabet has 80 Latin letters, digits and common punctuation marks.
-
-## Files and links
-
-Version 1 .writn JSON contains the checkpoint step, name, four 64-component styles and decoder differences. Optional fields include rhythm, spread, basis, detail, legacy own and Teach preview settings. A style can reproduce private handwriting. Personal typefaces stay in browser storage unless exported by the user.
-
-- [Playground](./)
-- [Teach and library](teach/)
-- [Neural lab and style map](lab.html)
-- [Technical specification](spec.html)
-- [Training equations and measurements](https://github.com/Kuberwastaken/WRITN/blob/main/docs/neural.md)
-- [Melt](matter/melt/), [Heap](matter/heap/), [Ductus](matter/ductus/), [Mycel](matter/mycel/), [Murmur](matter/murmur/)
-- [Training credits](credits.html)
+The v1 JSON format carries model step, name, four 64-number style vectors and optional decoder deltas, rhythm, spread, residual detail, correlation basis, fitted structure, personal traces, preview, baseline and behaviour. A trained file can reproduce personal handwriting. Do not publish private styles.

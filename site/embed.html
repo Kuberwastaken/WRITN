@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Write on your site · WRITN</title>
+<link rel="icon" href="icon.svg"><link rel="stylesheet" href="writer.css">
+<style>
+main{max-width:1400px;margin:auto;padding:5vw var(--edge)}h1{font-size:clamp(54px,7vw,118px);margin-bottom:24px}
+em{color:var(--blue)}
+#live{margin:40px 0 0;background:#ffe387;padding:3vw;text-align:center}
+writn-text{height:clamp(150px,22vw,330px);font:italic 6vw var(--serif)}
+#controls{display:flex;align-items:center;flex-wrap:wrap;gap:24px;padding-block:24px;border-bottom:1px solid var(--rule)}
+label{display:flex;gap:12px;align-items:center}input,select{background:none;border:0;border-bottom:1px solid;padding:6px 0;font:20px var(--serif);letter-spacing:-.02em;max-width:44vw}
+select{appearance:auto}
+input[type=range]{accent-color:var(--blue)}
+h2{font-size:clamp(34px,4vw,68px);margin-top:40px}p{max-width:72ch;font-size:18px;line-height:1.5;margin:20px 0}a{text-decoration:underline;text-underline-offset:3px}
+code,pre{font:15px/1.6 Consolas,monospace}pre{padding:22px;background:#eeebe2;white-space:pre-wrap;overflow-wrap:anywhere}
+#notice{font-size:14px;color:var(--quiet)}
+@media(max-width:720px){main{padding-block:36px}#controls{gap:14px}footer a{text-decoration:none}}
+</style>
+</head>
+<body>
+<script src="js/masthead.js" data-page="Embed"></script>
+<main>
+<h1>Put WRITN<br><em>in your page.</em></h1>
+<p class="copy">Give a heading a writing style. Change the words and WRITN redraws the line. This example uses the same component you can put on your site.</p>
+<div id="live"><writn-text study="Broadside" context="1" ink="#191816">A moving line</writn-text></div>
+<div id="controls"><label>Words <input maxlength="80" id="text" value="A moving line"></label><label>Style<select id="style"></select></label><label>Context<input type="range" min="0" max="2" step=".05" value="1" id="power"></label><button class="dark" id="copy">Copy HTML</button></div>
+<p id="notice" role="status">Loading the model…</p>
+<pre id="snippet"></pre>
+<h2>Bring your own writing</h2>
+<p>Use <a href="teach/">Teach</a> to learn from a sample. In <a href="writer.html">Writer</a>, open Shape and try a custom baseline or a word rule. Choose Export and download the .writn file. Host it beside your page and replace the study attribute with a file path.</p>
+<pre>&lt;writn-text src="./sign.writn"&gt;Back at noon&lt;/writn-text&gt;</pre>
+<p>A public style file is downloadable. It can reproduce handwriting and may include traces. Only publish lettering you intend to share. Writer’s editable links omit your keystroke timing.</p>
+<h2>Build on the component</h2>
+<p>Change <code>textContent</code> or any attribute to request a fresh rendering. Use a context value from 0 to 2, a pace from −1 to 1, a bend from −0.5 to 0.5, an integer seed, or a six-digit hex colour for ink. Listen for <code>writn-ready</code> and <code>writn-error</code>. Plain text remains available on loading or error.</p>
+<p>The script loads the local inference engine and structural guides once per page. It supports the Writer alphabet and up to 160 characters. For your own deployment, copy the <a href="https://github.com/Kuberwastaken/WRITN/tree/main/site">site directory</a> with its licences and adjust the script URL. The <a href="spec.html">technical specification</a> covers inference and extension points.</p>
+</main>
+<script>
+const $=s=>document.querySelector(s),host=$('writn-text');
+const escapeText=text=>text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+function update(){
+  const words=$('#text').value,style=$('#style').value||'Broadside',context=$('#power').value;
+  host.setAttribute('study',style);host.setAttribute('context',context);host.textContent=words;
+  $('#snippet').textContent='<script defer src="https://kuber.studio/WRITN/writn.js"><\/script>\n<writn-text study="'+style+'" context="'+context+'" ink="#191816">'+escapeText(words)+'</writn-text>';
+}
+fetch('model/studies.json').then(r=>r.json()).then(list=>{
+  for(const item of list)$('#style').add(new Option(item.name,item.name));
+  $('#style').value='Broadside';
+});
+host.addEventListener('writn-ready',()=>$('#notice').textContent='Rendered in this browser.');
+host.addEventListener('writn-error',e=>$('#notice').textContent=e.detail.message);
+$('#controls').oninput=update;
+$('#copy').onclick=async()=>{
+  try{await navigator.clipboard.writeText($('#snippet').textContent);$('#notice').textContent='Copied.';}
+  catch{$('#notice').textContent='Select the code below to copy it.';}
+};
+update();
+</script>
+<script src="writn.js"></script>
+</body>
+</html>

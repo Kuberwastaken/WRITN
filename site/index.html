@@ -2,109 +2,87 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>WRITN — Generative type playground</title>
-<meta name="description" content="Type in twenty moving materials. Draw or photograph your own lettering and teach WRITN to write with it in your browser.">
-<meta property="og:title" content="WRITN — Generative type playground">
-<meta property="og:description" content="Letters made of flowers, chrome, ink and thread. Try all twenty or teach WRITN your hand.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WRITN — A studio for living lettering</title>
+<meta name="description" content="Type with the grain of a painted mango sign, the veins of a leaf or the currents of a Japanese woodblock. Bring your own image or teach WRITN a hand.">
+<meta property="og:title" content="WRITN — A studio for living lettering">
 <meta property="og:image" content="https://kuber.studio/WRITN/og.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="icon.svg"><link rel="stylesheet" href="press.css">
 <script>
-if (/^#(\d{1,5}|map|poster|matter|how)$/.test(location.hash)) location.replace('lab.html'+location.search+location.hash);
+const query=new URLSearchParams(location.search);
+if(/^#(\d{1,5}|map|poster|matter|how)$/.test(location.hash))location.replace('lab.html'+location.search+location.hash);
+else if(query.has('face')||location.hash==='#typefaces')location.replace('materials.html'+location.search+location.hash);
+else if(['hand','study','lab'].some(k=>query.has(k))||location.hash==='#compare')location.replace('writer.html'+location.search+location.hash);
+else if(location.hash==='#about')location.replace('about.html');
 </script>
+<link rel="icon" href="icon.svg"><link rel="stylesheet" href="writer.css"><link rel="stylesheet" href="studio.css">
 </head>
 <body>
-<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
-  <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h18m-8-8 8 8-8 8"/></symbol>
-  <symbol id="up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
-  <symbol id="plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
-  <symbol id="keys" viewBox="0 0 24 24"><rect x="1" y="4.5" width="22" height="15" rx="2"/><path d="M5 9h.1M9.6 9h.1M14.2 9h.1M19 9h.1M5 12h.1M9.6 12h.1M14.2 12h.1M19 12h.1M8 15.5h8"/></symbol>
-  <symbol id="pause" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4h4v16H6zM14 4h4v16h-4z"/></symbol>
-  <symbol id="play" viewBox="0 0 24 24"><path d="M6 4 19 12 6 20Z" fill="currentColor"/></symbol>
-  <symbol id="shuffle" viewBox="0 0 24 24"><path d="M3 6h2c6 0 7 12 13 12h3m-4-4 4 4-4 4M3 18h2c2 0 3.6-1.4 5-3.4M14 9.4C15.4 7.4 16.6 6 18 6h3m-4-4 4 4-4 4"/></symbol>
-  <symbol id="tune" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.2"/><circle cx="15" cy="17" r="2.2"/></symbol>
-  <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
-  <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
-</svg>
-<header>
-  <a class="logo" href="./" aria-label="WRITN home"><img src="icon.svg" width="38" height="38" alt="">WRITN</a>
-  <nav id="links" aria-label="Main"><a href="#typefaces">Typefaces</a><a href="lab.html">Neural lab</a><a href="#about">About</a></nav>
-  <div class="links"><a class="github" href="https://github.com/Kuberwastaken/WRITN">GitHub <svg><use href="#up"/></svg></a>
-    <a class="button solid" href="teach/"><svg><use href="#plus"/></svg>Create typeface</a>
-    <button id="menu" aria-controls="links" aria-expanded="false" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M2 8h20M2 16h20"/></svg></button>
-  </div>
-</header>
+<script src="js/masthead.js" data-page="Studio"></script>
 <main>
-  <h1 class="sr">WRITN generative type playground</h1>
-  <section id="stage" aria-label="Type playground">
-    <div class="proof">
-      <i></i><i></i><i></i><i></i>
-      <canvas id="art" role="img" aria-label="WRITN in Helix"></canvas>
-      <label for="words" class="sr">Your lettering</label>
-      <textarea id="words" maxlength="180" spellcheck="false" autocomplete="off" autocapitalize="off" rows="1">WRITN</textarea>
-      <div id="pins" hidden></div>
-      <div id="notice" role="status" hidden></div>
+<section class="plate" aria-label="Living lettering">
+  <div id="surface">
+    <canvas width="1680" height="630" id="art" role="img" aria-label="Interactive lettering"></canvas>
+    <label class="sr" for="words">Type to change the artwork</label>
+    <textarea id="words" spellcheck="false" autocomplete="off" maxlength="64" rows="1">MANGO</textarea>
+    <p role="status" id="status" hidden></p>
+    <button id="editArt"><svg viewBox="0 0 24 24"><path d="m15 5 4 4M3 21l5-1L21 7q2-2-1-4t-4 0L4 16z"/></svg>Type anything</button>
+  </div>
+  <div class="controls">
+    <div class="previous">
+      <button id="prev" aria-label="Previous study"><svg viewBox="0 0 24 24"><path d="M21 12H3l8-8m-8 8 8 8"/></svg></button>
+      <button id="next" aria-label="Next study"><svg viewBox="0 0 24 24"><path d="M3 12h18l-8-8m8 8-8 8"/></svg></button>
+      <span id="counter">01 / 04</span><button id="typeNow">Type anything</button>
     </div>
-    <div class="controls">
-      <div class="name">
-        <button id="prev" class="square" title="Previous typeface" aria-label="Previous typeface"><svg class="back"><use href="#arrow"/></svg></button>
-        <button id="next" class="square" title="Next typeface" aria-label="Next typeface"><svg><use href="#arrow"/></svg></button>
-        <h2 id="face" aria-live="polite">Helix</h2><span id="count"></span>
-      </div>
-      <button id="edit"><svg><use href="#keys"/></svg><span>Type anything</span></button>
-      <div class="actions">
-        <button id="motion" aria-label="Pause motion" title="Pause motion"><svg><use href="#pause"/></svg></button>
-        <button id="roll" aria-label="Shuffle the strokes" title="Shuffle the strokes"><svg><use href="#shuffle"/></svg></button>
-        <button id="adjust" aria-label="Adjust" aria-expanded="false" aria-controls="settings"><svg><use href="#tune"/></svg><span>Adjust</span></button>
-        <button id="export" class="square" aria-label="Export"><svg><use href="#download"/></svg><span>Export</span></button>
-      </div>
+    <h1 id="title">Mango season</h1>
+    <div class="actions"><button id="shuffle" title="Recompose this study" aria-label="Recompose"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button>
+      <button id="copyLink" title="Copy editable link" aria-label="Copy editable link"><svg viewBox="0 0 24 24"><path d="m8 16 8-8M9 8l3-3a5 5 0 0 1 7 7l-3 3M8 9l-3 3a5 5 0 1 0 7 7l3-3"/></svg></button>
+      <button class="dark" id="save" aria-label="Save PNG" disabled><span>Save PNG</span><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg></button>
     </div>
-    <div id="settings" hidden>
-      <label>Weight <output></output><input id="weight" type="range" min="50" max="170" value="100"></label>
-      <label>Variation <output></output><input id="variation" type="range" min="0" max="250" value="100"></label>
-      <label>Spacing <output></output><input id="spread" type="range" min="-18" max="42" value="0"></label>
-      <button id="pull" aria-pressed="false" class="square">Pull anchors</button>
-      <button id="reset" class="square">Reset</button>
+  </div>
+</section>
+<section id="editions">
+  <div id="gallery"></div>
+</section>
+<section id="mix">
+  <div class="pair">
+    <figure><img id="firstSource" src="sources/mango.png" alt=""><figcaption id="captionA">Mango sign</figcaption></figure>
+    <span>×</span>
+    <figure><img id="secondSource" src="sources/agate.jpg" alt=""><figcaption id="captionB">Blue lace agate</figcaption></figure>
+  </div>
+  <div class="explanation">
+    <h2>Behind the <em>marks.</em></h2>
+    <p id="story"></p>
+    <div class="mixers">
+      <label>First source<select id="baseSource" aria-label="First source"></select></label>
+      <button id="swap">Swap sources ⇄</button>
     </div>
-  </section>
-  <section id="typefaces" aria-label="Typeface collection">
-    <div class="index-heading"><h2>Typefaces <sup id="total"></sup></h2>
-      <div class="pages"><button id="earlier" aria-label="Previous specimens"><svg class="back"><use href="#arrow"/></svg></button>
-        <span id="range"></span><button id="later" aria-label="Next specimens"><svg><use href="#arrow"/></svg></button></div>
+    <div class="mixers">
+      <label>Second source<select id="texture" aria-label="Second source"></select></label>
+      <button id="upload">Use a photo ↗</button><input id="file" type="file" accept="image/png,image/webp,image/jpeg" hidden>
     </div>
-    <div id="rail"></div>
-    <div id="personal" hidden><label>Use your lettering<select id="source"><option value="">Original strokes</option></select></label><a href="teach/#library">Manage typefaces <svg><use href="#up"/></svg></a></div>
-  </section>
-  <section id="about">
-    <h2>A typeface that<br><em>writes back.</em></h2>
-    <div><p>Type the same letter five times. Each one bends a little differently around its neighbours. Move your cursor through the word and watch the strokes give way.</p>
-    <p>Give WRITN a sketch, a photograph of a sign, or a page of your handwriting. It learns from the letters you show it and invents the ones you left out. Training stays in your browser.</p>
-    <a class="button solid" href="teach/">Teach WRITN <svg><use href="#up"/></svg></a>
-    <a class="button" href="spec.html">Technical specification <svg><use href="#arrow"/></svg></a></div>
-  </section>
-  <section id="experiments">
-    <div class="index-heading"><h2>Experiments</h2><a href="lab.html">Open the neural lab <svg><use href="#up"/></svg></a></div>
-    <div class="prints">
-      <a href="matter/melt/"><img loading="lazy" src="matter/melt/shot.webp" alt="">Melt</a>
-      <a href="matter/heap/"><img loading="lazy" src="matter/heap/shot.webp" alt="">Heap</a>
-      <a href="matter/ductus/"><img loading="lazy" src="matter/ductus/shot.webp" alt="">Ductus</a>
-      <a href="matter/mycel/"><img loading="lazy" src="matter/mycel/shot.webp" alt="">Mycel</a>
-      <a href="matter/murmur/"><img loading="lazy" src="matter/murmur/shot.webp" alt="">Murmur</a>
+    <div class="mixers">
+    <label>Lettering<select id="myHand"><option value="">Studio strokes</option></select></label>
+    <a href="teach/">Teach your own ↗</a>
     </div>
-  </section>
+    <p class="muted" id="privacy">Upload a photo or drop it on the artwork. Swap sources to make it the first image. Photos stay in this tab.</p>
+  </div>
+</section>
+<section class="essay notebook">
+  <h2>From a word<br>to a <em>hand.</em></h2>
+  <div><p>Give WRITN one word. Ask it to write another with none of the same letters. Then try a sentence and see how the rhythm of your typing moves the line.</p>
+  <a href="writer.html" class="action">Open Writer ↗</a><a href="lab.html" class="more">Explore the neural lab →</a></div>
+</section>
+<section class="references">
+  <h2>Field notes</h2>
+  <p>Hand-painted shadows and double borders came from looking through <a href="https://indiastreetlettering.com/about/">Pooja Saxena’s India Street Lettering</a> and these <a href="https://in.pinterest.com/pin/252764597811072652/">painted truck panels</a>. <a href="https://in.pinterest.com/pin/378443174958107656/">A letter growing out of stone</a> suggested another way to write with plants.</p>
+  <details><summary>Photographs, artwork and credits</summary><ul id="credits"></ul></details>
+</section>
 </main>
-<footer><span>WRITN by <a href="https://kuber.studio">Kuber Mehta</a></span>
-<nav><a href="spec.html">Specification</a><a href="credits.html">Credits</a><a href="https://github.com/Kuberwastaken/WRITN">GitHub ↗</a></nav></footer>
-<dialog id="save">
-  <form method="dialog"><h2>Export lettering</h2><button aria-label="Close"><svg><use href="#close"/></svg></button></form>
-  <canvas id="preview"></canvas>
-  <label><input type="checkbox" id="clear"> Transparent background</label>
-  <button class="button solid" id="png">Download PNG <svg><use href="#download"/></svg></button>
-  <button class="button square" id="copy">Copy editable link</button>
-  <p id="feedback" role="status"></p>
-</dialog>
+<footer><span>WRITN by <a href="https://kuber.studio">Kuber Mehta</a></span><nav><a href="embed.html">Embed</a><a href="spec.html">Specification</a><a href="credits.html">Credits</a><a href="https://github.com/Kuberwastaken/WRITN">GitHub ↗</a></nav></footer>
 <script src="js/spines.js"></script><script src="js/atelier.js"></script><script src="js/loom.js"></script>
-<script src="js/library.js"></script><script src="js/learned-spines.js"></script><script src="js/press.js"></script>
+<script src="js/library.js"></script><script src="js/learned-spines.js"></script>
+<script src="js/market.js"></script><script src="js/botany.js"></script><script src="js/tide.js"></script><script src="js/iris.js"></script>
+<script src="js/studio.js"></script>
 </body>
 </html>

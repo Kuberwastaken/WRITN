@@ -6,7 +6,7 @@ const root=(...parts)=>path.join(__dirname,'..',...parts);
   const s=await serve(),{page,b,errors}=await open({w:1200,h:800});
   try{
     await page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:'reduce'}]);
-    await page.goto(s.url);
+    await page.goto(s.url+'materials.html');
     const draw=async(type,id=0,t=0)=>Buffer.from(await page.evaluate(({type,id,t})=>{
       const {faces,plan,paint}=WritnLoom;
       const cv=document.createElement('canvas'), c=cv.getContext('2d');
@@ -34,7 +34,7 @@ const root=(...parts)=>path.join(__dirname,'..',...parts);
       }
       return cv.toDataURL('image/png').split(',')[1];
     },{type,id,t}),'base64');
-    fs.writeFileSync(root('site','og.png'),await draw('og'));
+    fs.writeFileSync(root('docs','materials.png'),await draw('og'));
     fs.writeFileSync(root('docs','collection.png'),await draw('sheet'));
     const dir=root('tools','shots','frames');fs.mkdirSync(dir,{recursive:true});
     let i=0;

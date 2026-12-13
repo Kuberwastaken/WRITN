@@ -132,6 +132,14 @@
       const records = [];
       let last = performance.now();
       for (const g of fields) {
+        if(hand.traces?.[g.ch]){
+          const shape=window.WRITN.glyphFromDrawing(g.ch,g.adv,ctx=>{
+            const k=window.WRITN.EM/1000;
+            ctx.translate(window.WRITN.OX+4,window.WRITN.OY);ctx.scale(k,k);
+            ctx.fill(new Path2D(hand.traces[g.ch]),'evenodd');
+          });
+          if(shape.strokes.length){records.push({ch:g.ch,strokes:shape.strokes});continue;}
+        }
         records.push({ ch: g.ch, strokes: skeleton(g) });
         if (performance.now() - last > 15) {
           await new Promise(resolve => setTimeout(resolve, 0));

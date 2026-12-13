@@ -1,0 +1,29 @@
+[
+  {
+    "file": "leaf.jpg",
+    "title": "Leaf 1 web",
+    "creator": "Jon Sullivan",
+    "date": "2003-01-05",
+    "source": "https://commons.wikimedia.org/wiki/File:Leaf_1_web.jpg",
+    "license": "Public domain",
+    "institution": "Wikimedia Commons"
+  },
+  {
+    "file": "agate.jpg",
+    "title": "Blue lace agate",
+    "creator": "ondra244",
+    "date": "2017-10-19",
+    "source": "https://commons.wikimedia.org/wiki/File:Precious_Stone_Agate_Blue_Semi-Precious_Stone.jpg",
+    "license": "CC0 1.0",
+    "institution": "Wikimedia Commons"
+  },
+  {
+    "file": "peacock.jpg",
+    "title": "Peacock feathers",
+    "creator": "Bernard Spragg. NZ",
+    "date": "2015-08-30",
+    "source": "https://commons.wikimedia.org/wiki/File:Peacock_feathers._%2820779300743%29.jpg",
+    "license": "CC0 1.0",
+    "institution": "Wikimedia Commons"
+  }
+]

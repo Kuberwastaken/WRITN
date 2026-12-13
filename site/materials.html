@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Materials · WRITN</title>
+<meta name="description" content="Type in twenty moving materials. Draw or photograph your own lettering and teach WRITN to write with it in your browser.">
+<meta property="og:title" content="Materials · WRITN">
+<meta property="og:description" content="Letters made of flowers, chrome, ink and thread. Try all twenty or teach WRITN your hand.">
+<meta property="og:image" content="https://kuber.studio/WRITN/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg"><link rel="stylesheet" href="press.css">
+<script>
+if (/^#(\d{1,5}|map|poster|matter|how)$/.test(location.hash)) location.replace('lab.html'+location.search+location.hash);
+</script>
+</head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h18m-8-8 8 8-8 8"/></symbol>
+  <symbol id="up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+  <symbol id="keys" viewBox="0 0 24 24"><rect x="1" y="4.5" width="22" height="15" rx="2"/><path d="M5 9h.1M9.6 9h.1M14.2 9h.1M19 9h.1M5 12h.1M9.6 12h.1M14.2 12h.1M19 12h.1M8 15.5h8"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4h4v16H6zM14 4h4v16h-4z"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M6 4 19 12 6 20Z" fill="currentColor"/></symbol>
+  <symbol id="shuffle" viewBox="0 0 24 24"><path d="M3 6h2c6 0 7 12 13 12h3m-4-4 4 4-4 4M3 18h2c2 0 3.6-1.4 5-3.4M14 9.4C15.4 7.4 16.6 6 18 6h3m-4-4 4 4-4 4"/></symbol>
+  <symbol id="tune" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.2"/><circle cx="15" cy="17" r="2.2"/></symbol>
+  <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+</svg>
+<script src="js/masthead.js" data-page="Materials"></script>
+<section class="materials-intro"><h1>Materials</h1><p>One drawing, twenty ways to lay down ink. Use the original strokes or select a saved hand below the specimens. <a href="./">Write with the neural model ↗</a></p></section>
+<main>
+
+  <section id="stage" aria-label="Type playground">
+    <div class="proof">
+      <i></i><i></i><i></i><i></i>
+      <canvas id="art" role="img" aria-label="WRITN in Helix"></canvas>
+      <label for="words" class="sr">Your lettering</label>
+      <textarea id="words" maxlength="180" spellcheck="false" autocomplete="off" autocapitalize="off" rows="1">WRITN</textarea>
+      <div id="pins" hidden></div>
+      <div id="notice" role="status" hidden></div>
+    </div>
+    <div class="controls">
+      <div class="name">
+        <button id="prev" class="square" title="Previous material" aria-label="Previous typeface"><svg class="back"><use href="#arrow"/></svg></button>
+        <button id="next" class="square" title="Next material" aria-label="Next typeface"><svg><use href="#arrow"/></svg></button>
+        <h2 id="face" aria-live="polite">Helix</h2><span id="count"></span>
+      </div>
+      <button id="edit"><svg><use href="#keys"/></svg><span>Type anything</span></button>
+      <div class="actions">
+        <button id="motion" aria-label="Pause motion" title="Pause motion"><svg><use href="#pause"/></svg></button>
+        <button id="roll" aria-label="Shuffle the strokes" title="Shuffle the strokes"><svg><use href="#shuffle"/></svg></button>
+        <button id="adjust" aria-label="Adjust" aria-expanded="false" aria-controls="settings"><svg><use href="#tune"/></svg><span>Adjust</span></button>
+        <button id="export" class="square" aria-label="Export"><svg><use href="#download"/></svg><span>Export</span></button>
+      </div>
+    </div>
+    <div id="settings" hidden>
+      <label>Weight <output></output><input id="weight" type="range" min="50" max="170" value="100"></label>
+      <label>Variation <output></output><input id="variation" type="range" min="0" max="250" value="100"></label>
+      <label>Spacing <output></output><input id="spread" type="range" min="-18" max="42" value="0"></label>
+      <button id="pull" aria-pressed="false" class="square">Pull anchors</button>
+      <button id="reset" class="square">Reset</button>
+    </div>
+  </section>
+  <section id="typefaces" aria-label="Material collection">
+    <div class="index-heading"><h2>Pens <sup id="total"></sup></h2>
+      <div class="pages"><button id="earlier" aria-label="Previous specimens"><svg class="back"><use href="#arrow"/></svg></button>
+        <span id="range"></span><button id="later" aria-label="Next specimens"><svg><use href="#arrow"/></svg></button></div>
+    </div>
+    <div id="rail"></div>
+    <div id="personal" hidden><label>Use your lettering<select id="source"><option value="">Original strokes</option></select></label><a href="teach/#library">Manage typefaces <svg><use href="#up"/></svg></a></div>
+  </section>
+  <section id="experiments">
+    <div class="index-heading"><h2>Experiments</h2><a href="lab.html">Open the neural lab <svg><use href="#up"/></svg></a></div>
+    <div class="prints">
+      <a href="matter/melt/"><img loading="lazy" src="matter/melt/shot.webp" alt="">Melt</a>
+      <a href="matter/heap/"><img loading="lazy" src="matter/heap/shot.webp" alt="">Heap</a>
+      <a href="matter/ductus/"><img loading="lazy" src="matter/ductus/shot.webp" alt="">Ductus</a>
+      <a href="matter/mycel/"><img loading="lazy" src="matter/mycel/shot.webp" alt="">Mycel</a>
+      <a href="matter/murmur/"><img loading="lazy" src="matter/murmur/shot.webp" alt="">Murmur</a>
+    </div>
+  </section>
+</main>
+<footer><span>WRITN by <a href="https://kuber.studio">Kuber Mehta</a></span>
+<nav><a href="spec.html">Specification</a><a href="credits.html">Credits</a><a href="https://github.com/Kuberwastaken/WRITN">GitHub ↗</a></nav></footer>
+<dialog id="save">
+  <form method="dialog"><h2>Export lettering</h2><button aria-label="Close"><svg><use href="#close"/></svg></button></form>
+  <canvas id="preview"></canvas>
+  <label><input type="checkbox" id="clear"> Transparent background</label>
+  <button class="button solid" id="png">Download PNG <svg><use href="#download"/></svg></button>
+  <button class="button square" id="copy">Copy editable link</button>
+  <p id="feedback" role="status"></p>
+</dialog>
+<script src="js/spines.js"></script><script src="js/atelier.js"></script><script src="js/loom.js"></script>
+<script src="js/library.js"></script><script src="js/learned-spines.js"></script><script src="js/press.js"></script>
+</body>
+</html>

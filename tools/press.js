@@ -9,7 +9,7 @@ const assert=require('node:assert/strict');
   page.on('request',r=>urls.push(r.url()));
   try{
     await page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:'reduce'}]);
-    await page.goto(server.url);
+    await page.goto(server.url+'materials.html');
     assert.equal(await page.$$eval('#rail button',a=>a.length),20);
     assert.equal(await page.$eval('#motion',e=>e.title),'Play motion');
     assert.equal(await page.evaluate(()=>window.tf),undefined);

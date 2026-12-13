@@ -13,6 +13,7 @@
   /* The slug: one line in the bottom margin of the sheet, like the trim line of a print proof. */
   #slug { position: fixed; left: 0; right: 0; bottom: 0; height: 40px; display: flex; align-items: center; gap: 18px; padding: 0 30px; pointer-events: none; white-space: nowrap; }
   #slug b { font-weight: 700; letter-spacing: .22em; }
+  #slug a { color: inherit; pointer-events: auto; padding: 8px 0; text-underline-offset: 4px; }
   #slug .idea { opacity: .62; }
   #slug .grow { flex: 1; }
   #slug .keys { opacity: .5; }
@@ -51,7 +52,7 @@
 <canvas id="page"></canvas>
 
 <div id="slug">
-  <b>WRITN 01 · MELT</b><span class="idea">a letter is a field</span>
+  <b><a href="../../" aria-label="Back to WRITN">← WRITN</a> 01 · MELT</b><span class="idea">a letter is a field</span>
   <span class="grow"></span>
   <span class="keys">type · ← → lettering · ↑ ↓ pressure · tab · esc · ctrl+s</span>
   <span id="gauge" title="pressure"><i></i></span>

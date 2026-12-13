@@ -1,86 +1,87 @@
-[![WRITN, drawn in eight of the twenty live materials](docs/writing.webp)](https://kuber.studio/WRITN/)
+[![Mango season, After the tide, A river score and Eyes of stone](site/og.png)](https://kuber.studio/WRITN/)
 
 # WRITN
 
-Type a word. Pull its middle up by the roots. Turn the strokes into a wreath, a length of coiled tubing, or a newspaper halftone. Change the word and the same drawing rules apply to the new letters.
+What if you could type with a shop sign, a handwritten note, or the current of a waterfall?
 
-**[Playground](https://kuber.studio/WRITN/)** · [Teach a typeface](https://kuber.studio/WRITN/teach/) · [Neural lab](https://kuber.studio/WRITN/lab.html) · [Technical specification](https://kuber.studio/WRITN/spec.html)
+**[Open the studio](https://kuber.studio/WRITN/)** · [Writer](https://kuber.studio/WRITN/writer.html) · [Teach](https://kuber.studio/WRITN/teach/) · [Neural lab](https://kuber.studio/WRITN/lab.html) · [Materials](https://kuber.studio/WRITN/materials.html) · [About](https://kuber.studio/WRITN/about.html)
 
-## Twenty ways to write
+## Four pairs of found objects
 
-[![Twenty WRITN specimens from Helix to Flux](docs/collection.png)](https://kuber.studio/WRITN/#typefaces)
+Type over the artwork, move across it or drop a picture on the canvas. Change the second image under **Behind the marks**. A personal typeface saved in this browser can supply the strokes.
 
-Start with [a garden](https://kuber.studio/WRITN/?face=Laurel&text=GARDEN), [a masthead](https://kuber.studio/WRITN/?face=Edition&text=Edition) or [a theatre sign](https://kuber.studio/WRITN/?face=Marquee&text=OPEN). Each pen has its own way of moving through a bend, crossing a stroke and lifting off the page.
+| Study | What the images do |
+| --- | --- |
+| [Mango season](https://kuber.studio/WRITN/?piece=market) | An original AI-generated fruit sign supplies weathered paint and pigment. Agate gives the word mineral bands. |
+| [After the tide](https://kuber.studio/WRITN/?piece=garden) | An Anna Atkins cyanotype and a leaf photograph turn pen movements into branches. |
+| [A river score](https://kuber.studio/WRITN/?piece=river) | Hokusai’s waterfall crosses a medieval musical manuscript. The text writes a score above the current. |
+| [Eyes of stone](https://kuber.studio/WRITN/?piece=iris) | Peacock colours run through plumes whose eyes follow the profile of blue lace agate. |
 
-- Start typing to replace the opening word. Use **Esc** to leave the editor, then **←** and **→** to change pens.
-- Choose **Adjust → Pull anchors** to bend the whole composition. Drag the handles or use arrow keys on a focused handle. Double-click a handle to release it.
-- **Export** saves a 3,200-pixel PNG with an optional transparent background. An editable link carries the public pen, text, seed, controls and anchor positions. Anyone with the link can read that text.
+These are authored drawing systems. Changing the second image changes a material property specific to that study. See the [source photographs and rights](site/sources/README.md).
 
-## Give it your hand
+## A word the sample never contained
 
-1. In [Teach](https://kuber.studio/WRITN/teach/), draw on the guidelines, photograph lettering and transcribe it, or load a local font you can use. For a first try, the built-in cursive sample needs no file.
-2. Check the cuts before training. Exclude anything it has read incorrectly. Include different letters to teach the shape and repeated letters to teach how it varies.
-3. Inspect the generated alphabet. Name the typeface and save it to **My typefaces**. Open it in the playground to use your own strokes with any of the twenty pens.
-4. Export a **.writn** file for backup. The library lives in this browser’s IndexedDB. Clearing site data removes it. Your learned model can reproduce personal handwriting, so treat that file with care.
+[Writer](https://kuber.studio/WRITN/writer.html) opens with **mango → letters**. The words share zero characters. Ten starter studies fit one word each. Ballpoint begins with Kuber’s traced handwriting. The others are controlled synthetic examples made from designs represented in the structural library. They demonstrate the mechanism, not performance on unknown designs.
 
-## What makes the letters
+- **Teach** from a drawing, a transcribed photo or a local font. Check the cuts, inspect predictions, then save the identity in your browser. Training runs locally. Use **Write with it** to try a passage.
+- **Context** feeds the gaps between neighbours, word position, punctuation and pace back into the decoder. The same-seed comparison lets you inspect the middle letter of two words.
+- **Shape** controls spacing, arch, pace and a freehand baseline. Try making “ocean” ripple and “rise” climb. Save the behaviour with the typeface.
+- **Export** saves an SVG of the current paths, a transparent PNG or a portable .writn identity. Editable links expose their text to anyone who has the URL. Local identities and uploads disable link sharing.
+- **Embed** a live specimen using the [web component](https://kuber.studio/WRITN/embed.html). It redraws when the text or attributes change.
 
-**The playground** starts with 94 original centreline drawings or paths extracted from your learned typeface. It uses a seeded process to vary each occurrence, checks how far previous strokes reach into the line and fits the next stroke against them. A moving field and six optional anchors bend the passage. Canvas draws each pen along these paths without consulting installed fonts for the specimen. The interface uses ordinary browser text.
+~~~html
+<script defer src="https://kuber.studio/WRITN/writn.js"></script>
+<writn-text study="Broadside" context="1.2">A moving line</writn-text>
+~~~
 
-**The neural writer** learns from examples. The base network was trained on [openly licensed type families](https://kuber.studio/WRITN/credits.html). A decoder generates a 64 × 64 signed distance field for a character at a given style. In the lab, WebGL2 combines the fields before drawing. Pulling a point changes the common style and rewrites the other letters too.
+**Privacy.** Browser storage is local to this device and origin. Export a backup before clearing site data. A .writn style can reproduce handwriting and by default may contain vector traces of the supplied characters. Disable traces in Teach to omit them. Anyone with a public style file can download it.
 
-**The browser trainer** adapts four style vectors and decoder weights, then solves for a shared detail layer in place of the former 260-step second training pass. Repeated examples teach it which dimensions tend to vary together. The base checkpoint is unchanged.
+## How much does it learn?
 
-| Three-face Chrome benchmark | Previous | Current |
-| --- | ---: | ---: |
-| Total fitting time | 36.01 s | 6.17 s |
-| Mean ink overlap on supplied letters | 87.43% | 92.71% |
-| Mean ink overlap on withheld letters | 59.65% | 59.65% |
-| Typical saved file | 1.39 MB | 2.09 MB |
+The base network learned from openly licensed designs. It represents an occurrence with four style vectors and predicts a 64 × 64 signed field. A gradient through the decoder changes the style in response to adjacent ink. A regularised detail layer fits observed errors. Samples of up to eight distinct characters use a smaller update to avoid distorting the rest of the alphabet.
 
-This small comparison uses 22 supplied and 40 withheld characters per face. Connected scripts remain difficult. See the [measurement method, limitations and file format](docs/neural.md). The playground supports printable ASCII, space and line breaks. The neural writer has an 80-character Latin repertoire. Fine details may disappear during tracing.
+The hybrid renderer fits a geometric guide from 26 openly licensed designs. Optional traces preserve the contours you supplied. Predicted changes in stroke mass, width, angle and position deform control points. This constrains topology. A few letters can still lead to the wrong structure, especially in connected scripts. More examples help. The underlying checkpoint remains at 7,000 training steps.
 
-## Further experiments
+The [technical specification](https://kuber.studio/WRITN/spec.html) separates the field model from the vector renderer. See [field training benchmarks](docs/neural.md), [small samples](docs/oneshot.md), [neighbour conditioning](docs/coarticulation.md), [structural fitting](docs/structure-fit.md) and [source licences](site/model/structures/credits.txt).
 
-The [style map](https://kuber.studio/WRITN/lab.html#map), [poster](https://kuber.studio/WRITN/lab.html#poster) and [numbered styles](https://kuber.studio/WRITN/#2026) live in the neural lab. Matter explores five other materials.
+Writer supports 80 Latin letters, digits and punctuation marks plus spaces and line breaks, up to 160 characters. Studio and Materials support printable ASCII with 64 and 180 character limits respectively. The software produces lettering for a browser or artwork. It does not install a system keyboard.
 
-[Melt](https://kuber.studio/WRITN/matter/melt/) · [Heap](https://kuber.studio/WRITN/matter/heap/) · [Ductus](https://kuber.studio/WRITN/matter/ductus/) · [Mycel](https://kuber.studio/WRITN/matter/mycel/) · [Murmur](https://kuber.studio/WRITN/matter/murmur/)
+## Extend WRITN
+
+| Task | Where to start |
+| --- | --- |
+| Add a drawing system | [studio.js](site/js/studio.js) defines the pair of sources and a paint function. See [market.js](site/js/market.js) for the scene contract. Credit new sources. |
+| Add a material | [atelier.js](site/js/atelier.js) consumes a sampled path, pressure, phase, time and seeded random generator. |
+| Teach a behaviour | [flow.js](site/js/flow.js) handles word rules, optical layout and baseline interpolation. [writer.js](site/js/writer.js) handles editing and export. |
+| Work with model features | [model.js](site/js/model.js), [coarticulation.js](site/js/coarticulation.js), [structure-fit.js](site/js/structure-fit.js) and [structure.js](site/js/structure.js) |
+| Save a hand or use one in a page | [hand.js](site/js/hand.js), [library.js](site/js/library.js), [traces.js](site/js/traces.js) and [writn.js](site/writn.js) |
 
 ## Run locally
 
-The site is static. Serve the site directory over HTTP and open [localhost:8000](http://localhost:8000). No build step or API key is required. Teach and Neural lab use TensorFlow.js and WebGL2. The standard pens use Canvas 2D.
+Serve the static directory over HTTP. No build or API key is needed.
 
 ~~~sh
 python -m http.server -d site 8000
 ~~~
 
-For Chrome tests, set CHROME to the browser executable if it is outside the paths in tools/browser.js.
+Open [localhost:8000](http://localhost:8000). For Chrome tests set CHROME if the executable is outside the paths in tools/browser.js.
 
 ~~~sh
 cd tools
 npm ci
 npm test
-node neural-bench.js           # additional Windows typeface benchmark
-node specimens.js              # regenerate README and link previews with ffmpeg
+node neural-bench.js        # optional Windows font benchmark
+node structure-fit.js       # separate synthetic retrieval check
+node studio.js --build      # regenerate the four live plates
+node cover.js               # generate the social preview
+node studies.js             # refit the ten one-word references
 ~~~
 
-## Change the system
-
-| File | Role |
-| --- | --- |
-| [spines.js](site/js/spines.js) | Original paths, with 100 units per capital height |
-| [loom.js](site/js/loom.js) and [atelier.js](site/js/atelier.js) | Layout, deformation and pens |
-| [press.js](site/js/press.js) | Input, motion, sharing and export |
-| [model.js](site/js/model.js) and [page.js](site/js/page.js) | Neural model, local adaptation and field rendering |
-| [read.js](site/js/read.js) and [teach.js](site/js/teach.js) | Drawings, segmentation and teaching workflow |
-| [hand.js](site/js/hand.js) and [library.js](site/js/library.js) | Portable files and browser library |
-| [learned-spines.js](site/js/learned-spines.js) | Distance fields to sampled pen movements |
-
-To contribute a pen, add a drawing function and an entry to WritnAtelier in atelier.js. Give it a unique name, ink and paper colours, pressure, width and flow. Draw only from the provided path, time and seeded randomness. Check mixed case, digits, punctuation, touch layout and transparency. The [specification](https://kuber.studio/WRITN/spec.html) includes a minimal rendering example.
+To rebuild the structural bank with fonttools, Pillow and numpy, run `python train/structures.py path/to/cache`. The script pins a revision of google/fonts and emits the licence ledger with the bank.
 
 ## Rebuild the base model
 
-The Python scripts under train/ use PyTorch. Replacing the checkpoint can invalidate saved styles and reshuffle numbered specimens. Keep the weights, metadata and style map together.
+The scripts under train/ use PyTorch. Replacing the checkpoint can invalidate saved styles and numbered specimens. Keep the weights, metadata and style map together.
 
 ~~~sh
 git clone --depth 1 https://github.com/google/fonts

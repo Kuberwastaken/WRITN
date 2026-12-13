@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About WRITN · Kuber Mehta</title>
+<meta name="description" content="Why I built WRITN, what the model can learn from one word, and where the ten reference studies came from.">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="writer.css">
+<link rel="stylesheet" href="about.css">
+</head>
+<body>
+<script src="js/masthead.js" data-page="About"></script>
+<main>
+  <section class="opening spread">
+    <div>
+      <h1>I wanted to type in <em>my own hand.</em></h1>
+      <p class="copy">I started by turning my handwriting into a font. The trouble showed up in words with two e’s.</p>
+      <p class="byline">By <a href="https://kuber.studio">Kuber Mehta ↗</a></p>
+    </div>
+    <figure class="twins">
+      <svg id="traces" viewBox="0 0 1320 720" role="img" aria-label="Two handwritten lowercase e’s traced from Kuber’s assignments">
+        <path d="M0 147 H1320 M0 570 H1320 M360 72 V646 M960 72 V646" fill="none" stroke="currentColor" stroke-opacity=".21" stroke-width="2"/>
+        <g fill-rule="evenodd"><path id="leftTrace"/><path id="rightTrace"/></g>
+      </svg>
+      <figcaption>
+        <span>From my assignments</span>
+        <div role="group" aria-label="Compare two examples of a character">
+          <button aria-pressed="true">e</button><button aria-pressed="false">x</button><button aria-pressed="false">S</button><button aria-pressed="false">2</button>
+        </div>
+      </figcaption>
+    </figure>
+  </section>
+  <section class="spread story">
+    <h2>Look at the <em>e’s.</em></h2>
+    <div class="copy">
+      <p>In the font I’d made, they matched perfectly. On the page I’d taken them from, one loop was open and the other was closed. I’d managed to get my handwriting onto a keyboard and lose a little of what made it mine.</p>
+      <p>I think about the way a sign painter leans one letter against the next, or how little graffiti cares about a baseline. I’ve always wanted to turn a scribble in a notebook, or a ridiculously cool sign on the street, into something I could type with.</p>
+      <p>That’s where WRITN started. What if I could show it one word and ask it to write another?</p>
+      <a class="action" href="writer.html?study=ballpoint&amp;text=letters">Try my handwriting ↗</a>
+    </div>
+  </section>
+  <section id="sources">
+    <div class="spread">
+      <h2>Ten studies, <em>one word each.</em></h2>
+      <div class="copy">
+        <p>For <a href="writer.html?study=ballpoint">Ballpoint</a>, I put together “handy” from five letters traced from my own handwriting. The other nine studies are controlled experiments. I stretched and bent existing open designs to make synthetic samples. WRITN then fitted the letters in each word using a library of structural guides that includes those designs. I kept the recipe out of that second step.</p>
+        <p>Pick a reference below. Each opens on “letters”. None of its letters appear in “mango”, “magnify” or “handy”, so you can see what WRITN guessed from the sample.</p>
+      </div>
+    </div>
+    <div id="references" aria-label="Reference words"><a href="writer.html">Open the ten studies in Writer ↗</a></div>
+    <p class="fine">The black lettering is the input to each study. <a href="https://github.com/Kuberwastaken/WRITN/blob/main/tools/studies.js">See how I made the samples ↗</a></p>
+  </section>
+  <section class="spread process">
+    <h2>Where the guesses <em>come from.</em></h2>
+    <div class="copy">
+      <p>The network had already studied letter shapes across more than a thousand openly licensed typeface families. So when I show it “handy”, it already knows how an e works. The question is what <em>my</em> e might look like.</p>
+      <p>WRITN uses outlines derived from Google Fonts as guides to the structure of a letter. Local traces help it keep details from the sample. The spaces and shapes of neighbouring letters influence the next stroke. Change the word and the same key can leave a different mark.</p>
+      <p>A short sample leaves a lot undecided. A loop can close up, or a fine flourish can get lost. Show WRITN more letters when a particular detail matters.</p>
+      <div class="reading"><a href="spec.html">Technical specification ↗</a><a href="credits.html">Credits and licences ↗</a></div>
+    </div>
+  </section>
+  <section class="spread routes">
+    <h2>Your keyboard has plenty of fonts. <em>Let’s give it an identity.</em></h2>
+    <nav aria-label="Try WRITN">
+      <a href="writer.html">Write a line <span>↗</span></a>
+      <a href="teach/">Teach it your lettering <span>↗</span></a>
+      <a href="lab.html">Shape a new style <span>↗</span></a>
+      <a href="materials.html">Explore materials <span>↗</span></a>
+    </nav>
+  </section>
+</main>
+<footer><span>WRITN by <a href="https://kuber.studio">Kuber Mehta</a></span><nav><a href="spec.html">Specification</a><a href="credits.html">Credits</a><a href="https://github.com/Kuberwastaken/WRITN">GitHub ↗</a></nav></footer>
+<script src="matter/shared/hand-data.js"></script>
+<script>
+(() => {
+  const buttons=document.querySelectorAll('.twins button');
+  function illustrate(ch) {
+    const pair=window.WRITN_HAND.chars[ch].slice(0,2);
+    const tops=pair.map(g=>Math.min(...g.p.flat().map(p=>p[1])));
+    const scale=Math.min(1.28,448/-Math.min(...tops),510/Math.max(...pair.map(g=>g.a)));
+    pair.forEach((g,i)=>{
+      const path=document.getElementById(i?'rightTrace':'leftTrace');
+      path.setAttribute('d',g.p.map(loop=>'M'+loop.join('L')+'Z').join(''));
+      path.setAttribute('transform','translate('+(360+600*i-g.a*scale/2)+' 570) scale('+scale+')');
+    });
+    document.getElementById('traces').setAttribute('aria-label','Two handwritten examples of '+ch+' from Kuber’s assignments');
+    buttons.forEach(button=>button.setAttribute('aria-pressed',String(button.textContent===ch)));
+  }
+  buttons.forEach(button=>button.onclick=()=>illustrate(button.textContent));
+  illustrate('e');
+  fetch('model/studies.json').then(r=>r.json()).then(studies=>{
+    const links=studies.map(study=>{
+      const a=document.createElement('a'), image=document.createElement('img');
+      a.href='writer.html?study='+encodeURIComponent(study.name.toLowerCase())+'&text=letters';
+      image.src=study.reference;
+      image.alt='Sample word “'+study.sample+'”';
+      a.append(image,study.name);
+      return a;
+    });
+    document.getElementById('references').replaceChildren(...links);
+  }).catch(()=>{}); // Keep the link to Writer if the study sheet is unavailable.
+})();
+</script>
+</body>
+</html>

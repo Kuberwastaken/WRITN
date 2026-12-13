@@ -14,6 +14,8 @@
   .slug b { font-weight: 700; }
   .slug i { font-style: normal; opacity: .5; }
   #s-title { left: 28px; top: 0; }
+  #s-title a { pointer-events: auto; color: inherit; text-underline-offset: 3px; padding: 7px 0; }
+  @media (max-width: 600px) { #s-title i { display: none; } #s-title { left: 14px; } #s-press { right: 14px; } }
   #s-src { left: 28px; bottom: 0; }
   #s-keys { right: 28px; bottom: 0; }
   #s-press { right: 28px; top: 0; }
@@ -35,7 +37,7 @@
 </head>
 <body>
 <canvas id="page"></canvas>
-<div class="slug" id="s-title"><b>WRITN 04 · HEAP</b> &nbsp;<i>a letter is a body</i></div>
+<div class="slug" id="s-title"><b><a href="../../" aria-label="Back to WRITN">← WRITN</a> 04 · HEAP</b> &nbsp;<i>a letter is a body</i></div>
 <div class="slug" id="s-press"></div>
 <div class="slug" id="s-src"></div>
 <div class="slug" id="s-keys"><span class="wide">drag a letter, or the paper to tilt &nbsp;<i>·</i>&nbsp; </span>← → lettering &nbsp;<i>·</i>&nbsp; ↑ ↓ pressure &nbsp;<i>·</i>&nbsp; tab ticket &nbsp;<i>·</i>&nbsp; esc clear<span class="wide"> &nbsp;<i>·</i>&nbsp; ctrl+s png</span></div>

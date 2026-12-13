@@ -2,7 +2,7 @@
    .writn is JSON: { writn: 1, name, model: <training step it belongs to>, zs: 4 styles, rhythm, spread,
                      delta: { layer: { f16: base64 } },
                      detail: { chars, f16 } or legacy own: { chars, zs, delta } }
-   It holds no letters. The model writes those. */
+   A v1 hand may now include optional local traces and a fitted outline prior. */
 (function () {
 'use strict';
 const tf = window.tf;
@@ -27,6 +27,10 @@ H.pack = async function (model, hand) {
     const a = await hand.detail.weights.data();
     j.detail = { chars: hand.detail.chars, f16: b64(new Uint8Array(Uint16Array.from(a, to16).buffer)) };
   }
+  if (hand.structure) j.structure = hand.structure;
+  if (hand.traces) j.traces = hand.traces;
+  if (hand.behavior) j.behavior = hand.behavior;
+  for(const prop of ['baseline','observed','gap'])if(hand[prop]!=null)j[prop]=hand[prop];
   return JSON.stringify(j);
 };
 function unpack(s, size) {
@@ -66,6 +70,30 @@ H.open = function (model, text) {
     if (j.basis) {
       if (!Array.isArray(j.basis) || j.basis.length > 160 || j.basis.some(row => !Array.isArray(row) || row.length !== Z || row.some(v => !Number.isFinite(v) || Math.abs(v) > 1))) throw Error('Invalid variation.');
       hand.basis = j.basis.map(row => Float32Array.from(row));
+    }
+    if (j.structure) {
+      const { id, width, height, slant, weight, score } = j.structure;
+      if (typeof id !== 'string' || !/^[a-z0-9]{1,60}$/.test(id) ||
+          ![width,height,slant,weight].every(Number.isFinite) ||
+          width < .5 || width > 1.7 || height < .65 || height > 1.5 ||
+          Math.abs(slant) > .65 || Math.abs(weight) > .04) throw Error('Invalid structural fit.');
+      hand.structure = { id, width, height, slant, weight, score:num(score,0) };
+    }
+    if (j.traces) {
+      hand.traces=Object.create(null);
+      for(const [ch,d] of Object.entries(j.traces)){
+        if(!model.has(ch)||typeof d!=='string'||d.length>20000||!/^M[MLCQZ0-9 .-]+Z$/.test(d))throw Error('Invalid trace.');
+        window.WritnStructure?.commands(d);
+        hand.traces[ch]=d;
+      }
+    }
+    if(Array.isArray(j.baseline)&&j.baseline.length===65&&j.baseline.every(x=>Number.isFinite(x)&&Math.abs(x)<=1))hand.baseline=j.baseline.slice();
+    if(typeof j.observed==='string')hand.observed=j.observed.slice(0,80);
+    if(Number.isFinite(j.gap))hand.gap=Math.max(-.02,Math.min(.14,j.gap));
+    if (j.behavior?.version === 1) {
+      const opt=j.behavior, limit=(x,a,b,f)=>Math.max(a,Math.min(b,num(x,f)));
+      hand.behavior={ version:1, context:limit(opt.context,0,2,1), spacing:limit(opt.spacing,-.1,.25,0),
+        bend:limit(opt.bend,-.5,.5,0), pace:limit(opt.pace,-1,1,0), rules:window.WritnFlow?.rules(opt.rules)??[] };
     }
     return hand;
   });

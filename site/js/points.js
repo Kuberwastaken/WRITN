@@ -45,7 +45,14 @@ class Points {
   letters() { const L = this.w.live().filter(l => l.field && l.slot >= 0 && l.size); return L.length > 18 || this.covered ? [] : L; }
   /* Knobs that move the edge itself leave nothing to hold. Slice and wave only move the page, so points ride along. */
   get covered() { const f = this.w.fx; return !!f && [0, 1, 2, 3, 6, 7].some(i => f[i]); }
-  near(p, r) { let best = null, d = r; for (const l of this.letters()) this.of(l).forEach((q, i) => { const a = this.toPage(l, q), k = Math.hypot(a[0] - p[0], a[1] - p[1]); if (k < d) { d = k; best = { l, q, i, id: l.born + ':' + i }; } }); return best; }
+  visible(l) {
+    const all = this.of(l);
+    if (l.size >= 200) return all;
+    const keep = [];
+    for (const q of all) if (!keep.some(p => Math.hypot(p[0]-q[0],p[1]-q[1])*l.size < 15)) keep.push(q);
+    return keep;
+  }
+  near(p, r) { let best = null, d = r; for (const l of this.letters()) this.visible(l).forEach((q, i) => { const a = this.toPage(l, q), k = Math.hypot(a[0] - p[0], a[1] - p[1]); if (k < d) { d = k; best = { l, q, i, id: l.born + ':' + i }; } }); return best; }
   async grab(h, p) {
     const held = this.held = { l: h.l, from: h.q, to: p, rest: this.of(h.l).filter(q => Math.hypot(q[0] - h.q[0], q[1] - h.q[1]) > 0.14) }; this.hot = null; this.el.classList.add('pull'); if (this.o.start) this.o.start();
     const z = Float32Array.from(this.o.get()), z0 = z.slice(), sd = this.m.info.sd, mean = this.m.info.mean, m1 = new Float32Array(z.length), m2 = new Float32Array(z.length), base = this.w.styleFor(held.l, [z, z, z, z]).map(s => s.map((v, i) => v - z[i])); let t = 0;
@@ -59,7 +66,7 @@ class Points {
   draw() {
     const d = Math.min(2, devicePixelRatio || 1), w = this.el.clientWidth, h = this.el.clientHeight, c = this.cx; if (this.cv.width !== Math.round(w * d) || this.cv.height !== Math.round(h * d)) { this.cv.width = Math.round(w * d); this.cv.height = Math.round(h * d); }
     c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, h); if (!this.on) return; const css = getComputedStyle(this.el), paper = css.getPropertyValue('--paper').trim(), text = css.getPropertyValue('--text').trim(), sig = css.getPropertyValue('--sig').trim(); let n = 0;
-    c.lineWidth = 1.25; for (const l of this.letters()) this.of(l).forEach((q, i) => { const [x, y] = this.toPage(l, q), hot = this.hot && this.hot.id === l.born + ':' + i, s = hot ? 5 : 3; c.fillStyle = hot ? sig : paper; c.strokeStyle = hot ? sig : text; c.fillRect(x - s, y - s, s * 2, s * 2); c.strokeRect(x - s, y - s, s * 2, s * 2); n++; });
+    c.lineWidth = 1.1; for (const l of this.letters()) this.visible(l).forEach((q, i) => { const [x, y] = this.toPage(l, q), hot = this.hot && this.hot.id === l.born + ':' + i, s = hot ? 5 : l.size < 200 ? 2 : 3; c.fillStyle = hot ? sig : paper; c.strokeStyle = hot ? sig : text; c.fillRect(x - s, y - s, s * 2, s * 2); c.strokeRect(x - s, y - s, s * 2, s * 2); n++; });
     if (this.held) { const l = this.held.l, t = this.toLetter(l, this.held.to); let b = null, m = 9; for (const o of outlines(l.field)) for (const q of o) { const k = Math.hypot(q[0] - t[0], q[1] - t[1]); if (k < m) { m = k; b = q; } } c.strokeStyle = c.fillStyle = sig; c.lineWidth = 1.5; if (b) { const [x, y] = this.toPage(l, b); c.beginPath(); c.moveTo(x, y); c.lineTo(this.held.to[0], this.held.to[1]); c.stroke(); c.fillRect(x - 3, y - 3, 6, 6); } c.beginPath(); c.arc(this.held.to[0], this.held.to[1], 6, 0, 7); c.stroke(); }
     this.count = n;
   }

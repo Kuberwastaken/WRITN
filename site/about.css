@@ -1,0 +1,72 @@
+/* The essay and the source register share the same margins and type as Writer. */
+html{scroll-padding-top:20px}
+main a:not(.action){text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em}
+main em{color:var(--blue)}
+.spread{display:grid;grid-template-columns:1fr 1fr;gap:6.5vw;align-items:start}
+main>section{padding-block:clamp(56px,6vw,104px);border-bottom:1px solid var(--rule)}
+.opening{align-items:center}
+.opening h1,.register h1{font-size:clamp(68px,7.6vw,166px);line-height:.96;text-wrap:balance}
+.opening .copy{margin-top:32px;max-width:36ch}
+.byline,.fine{font-size:15px;color:var(--quiet);margin-top:22px}
+.copy p+p{margin-top:1.1em}
+.copy em{color:inherit}
+.twins{margin:0;background:none;padding:0}
+.twins svg{width:100%;display:block;color:var(--blue);fill:currentColor}
+.twins figcaption{margin:0;border-block:1px solid var(--rule);justify-content:space-between;padding-block:8px}
+.twins figcaption span{font:15px/1.3 Helvetica,Arial,sans-serif;color:var(--quiet)}
+.twins figcaption div{display:flex;gap:4px}
+.twins button{background:transparent;width:40px;font:24px/1 var(--serif);min-height:40px}
+.twins button[aria-pressed=true]{background:var(--blue);color:white}
+.story h2,#sources h2,.process h2,.routes h2{font-size:clamp(54px,6vw,120px);line-height:1;max-width:14ch;text-wrap:balance}
+#sources{background:#ece9df}
+#references{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:24px 16px;margin-top:48px}
+#references a{font-size:15px;text-decoration:none}
+#references a::after{content:'↗';float:right}
+#references img{display:block;width:100%;aspect-ratio:2.15;object-fit:contain;padding:7% 8%;background:var(--sheet);margin-bottom:10px}
+#references a:hover img{background:#ffdf70}
+.reading{margin-top:28px;display:flex;gap:16px 24px;flex-wrap:wrap;font-size:16px}
+.routes{background:#ffdf70;border:0}
+.routes nav{display:flex;flex-direction:column}
+.routes nav a{display:flex;justify-content:space-between;align-items:center;gap:8px;font:clamp(24px,2.65vw,58px)/1.25 var(--serif);letter-spacing:-.035em;padding:16px 0;border-top:1px solid var(--black);text-decoration:none}
+.routes nav a:last-child{border-bottom:1px solid var(--black)}
+.routes span{font:24px/1 Helvetica,Arial,sans-serif}
+.routes em{color:inherit}
+footer nav{flex-wrap:wrap}
+.register h1{max-width:10ch}
+.register h2{font-size:clamp(36px,3.8vw,80px)}
+.register h3{font:32px/1.15 var(--serif);letter-spacing:-.04em;margin:0 0 20px}
+.register .copy+.copy{margin-top:24px}
+.register summary{cursor:pointer;width:fit-content}
+.register details{color:var(--quiet);font-size:15px;line-height:1.6;margin-top:24px}
+.register details p{max-width:80ch;padding-block:16px}
+.register label{display:flex;gap:20px;align-items:baseline;border-bottom:1px solid;padding-bottom:8px}
+.register input{flex:1 1 0;min-width:0;font:24px/1.2 var(--serif);letter-spacing:-.025em;padding:8px 0;background:transparent;border:none;color:inherit}
+.register output{display:block;margin:12px 0 36px}
+.register .list{columns:4;column-gap:24px}
+.register .list a{display:block;text-decoration:none;line-height:1.6;break-inside:avoid;overflow-wrap:anywhere}
+.register .list a:hover{text-decoration:underline}
+.register .list+h3{margin-top:48px}
+.register .list:last-child{margin-top:24px}
+.register .spread+section:last-child{border-bottom:0}
+@media(max-width:1050px){
+  .register .list{columns:3}
+  #references{gap:16px 10px}
+  .opening h1{font-size:7.6vw}
+}
+@media(max-width:800px){
+  .spread{grid-template-columns:1fr;gap:30px}
+  main>section{padding-block:40px}
+  .opening h1,.register h1{font-size:13.65vw;max-width:13ch}
+  .opening .copy{margin-top:22px}
+  .byline,.fine{margin-top:16px}
+  .twins figcaption{gap:6px}
+  .twins figcaption span{font-size:14px}
+  .twins button{width:34px;min-height:36px}
+  .story h2,#sources h2,.process h2,.routes h2{font-size:11.5vw}
+  #references{grid-template-columns:1fr 1fr;margin-top:28px}
+  #references a{font-size:14px}
+  .register .list{columns:2;font-size:15px}
+  .register .list a{padding-block:4px}
+  .register label{display:grid;gap:4px}
+  .reading{gap:12px 20px}
+}

@@ -1,0 +1,29 @@
+[
+  {
+    "file": "algae.jpg",
+    "title": "Sargassum bacciferum",
+    "creator": "Anna Atkins",
+    "date": "ca. 1853",
+    "source": "https://www.metmuseum.org/art/collection/search/291504",
+    "license": "CC0 1.0",
+    "institution": "The Metropolitan Museum of Art"
+  },
+  {
+    "file": "falls.jpg",
+    "title": "The Amida Falls in the Far Reaches of the Kisokaidō Road",
+    "creator": "Katsushika Hokusai",
+    "date": "ca. 1832",
+    "source": "https://www.metmuseum.org/art/collection/search/56143",
+    "license": "CC0 1.0",
+    "institution": "The Metropolitan Museum of Art"
+  },
+  {
+    "file": "gradual.jpg",
+    "title": "Manuscript Leaf with Initial A, from a Gradual",
+    "creator": "Unknown German artist",
+    "date": "second quarter 15th century",
+    "source": "https://www.metmuseum.org/art/collection/search/466726",
+    "license": "CC0 1.0",
+    "institution": "The Metropolitan Museum of Art"
+  }
+]

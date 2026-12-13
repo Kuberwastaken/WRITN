@@ -7,6 +7,7 @@
 <style>
   html, body { margin: 0; height: 100%; background: #050d0a; overflow: hidden; }
   #plate { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+  #home { position: fixed; right: 22px; top: 0; padding: 7px 0; color: #e9e2cf; font: 12px/1.15 Georgia, serif; text-underline-offset: 3px; }
 
   /* The control surface is an index card laid on the plate: Tab shows and hides it. */
   #index {
@@ -40,6 +41,7 @@
 </head>
 <body>
 <canvas id="plate"></canvas>
+<a id="home" href="../../" aria-label="Back to WRITN">← WRITN</a>
 
 <aside id="index" hidden>
   <h1>Index seminum</h1>

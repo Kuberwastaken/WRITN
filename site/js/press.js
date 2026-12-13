@@ -89,7 +89,6 @@ document.addEventListener('keydown',e=>{
   if(dialog.open||e.isComposing)return;
   if(e.key==='Escape'){
     if(!holder.hidden)togglePins(false);
-    $('#links').classList.remove('open'); $('#menu').setAttribute('aria-expanded','false');
     words.blur();return;
   }
   if(e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input,textarea,select')||!visible)return;
@@ -151,8 +150,6 @@ $('#reset').onclick=()=>{
   for(const s of sliders){s.value=s.defaultValue;s.oninput();}
   seed=42;time=0;rebuild();
 };
-$('#menu').onclick=e=>e.currentTarget.setAttribute('aria-expanded',String($('#links').classList.toggle('open')));
-$('#links').onclick=()=>{$('#links').classList.remove('open');$('#menu').setAttribute('aria-expanded','false');};
 
 // A scrollable proof strip. Thumbnails use the same engine at a fixed instant.
 const items=faces.map(f=>{
@@ -210,7 +207,7 @@ async function useHand(key){
     const paths=key?await WritnLearned(key):{};
     if(ticket!==generation)return;
     hand=key;custom=paths;
-    notice(key?'Your strokes are ready. Try any typeface.':'');
+    notice(key?'Your strokes are ready. Try any material.':'');
     rebuild();
   }catch(e){
     if(ticket!==generation)return;

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WRITN — A typeface from one word</title>
+<meta name="description" content="Show WRITN one word. Type another and watch the model invent the missing letters, shaped by their neighbours and your typing rhythm.">
+<meta property="og:title" content="WRITN — A typeface from one word">
+<meta property="og:description" content="A writing experiment by Kuber Mehta. Bring a notebook, a sign, or a sketch.">
+<meta property="og:image" content="https://kuber.studio/WRITN/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script>
+if (/^#(\d{1,5}|map|poster|matter|how)$/.test(location.hash)) location.replace('lab.html'+location.search+location.hash);
+else if (new URLSearchParams(location.search).has('face') || location.hash==='#typefaces') location.replace('materials.html'+location.search+location.hash);
+else if(location.hash==='#about')location.replace('about.html');
+</script>
+<link rel="icon" href="icon.svg"><link rel="stylesheet" href="writer.css">
+<link rel="preload" href="model/studies.json" as="fetch" crossorigin>
+<script defer src="vendor/tf.min.js"></script>
+<script defer src="matter/shared/writn-core.js"></script>
+<script defer src="js/model.js"></script><script defer src="js/read.js"></script><script defer src="js/structure-fit.js"></script><script defer src="js/structure.js"></script><script defer src="js/hand.js"></script>
+<script defer src="js/library.js"></script><script defer src="js/coarticulation.js"></script>
+<script defer src="js/flow.js"></script><script defer src="js/writer.js"></script>
+</head>
+<body>
+<script src="js/masthead.js" data-page="Writer"></script>
+<main>
+<section id="writing">
+  <h1 id="from">Show it <button id="sample" aria-label="Choose a different reference word"><img id="reference" src="model/mango.webp" alt="mango"></button><em>it writes</em>
+    <svg class="hook" viewBox="0 0 100 84" aria-hidden="true"><path d="M4 9Q48 0 64 16C84 36 30 54 37 29C42 10 89 20 84 70M69 57Q81 65 83 76L95 55"/></svg>
+  </h1>
+  <h1 id="personal" hidden></h1>
+  <div id="page">
+    <div class="guides" aria-hidden="true"><i></i><i></i></div>
+    <canvas id="line" hidden aria-label="Draw a path for this passage"></canvas>
+    <canvas id="writer" role="img" aria-label="The word letters, generated from mango"></canvas>
+    <img id="first" src="model/first.webp" alt="" fetchpriority="high">
+    <label for="input" class="sr">Type your passage</label>
+    <textarea rows="2" id="input" maxlength="160" spellcheck="false" autocomplete="off" autocapitalize="off">letters</textarea>
+    <span id="empty" hidden>Type a few words</span>
+  </div>
+  <div class="note">
+    <span id="audit" aria-live="polite">None of these letters appear in the sample.</span>
+    <button id="edit"><svg viewBox="0 0 24 24"><path d="m15 5 4 4M3 21l5-1L21 7q2-2-1-4t-4 0L4 16z"/></svg>Type a word</button>
+    <a href="teach/">Try your own sample ↗</a>
+  </div>
+  <div class="bar">
+    <div class="choose">
+      <button id="prev" aria-label="Previous identity"><svg viewBox="0 0 24 24"><path d="M21 12H3l8-8m-8 8 8 8"/></svg></button>
+      <button id="next" aria-label="Next identity"><svg viewBox="0 0 24 24"><path d="M3 12h18l-8-8m8 8-8 8"/></svg></button>
+      <label><select id="identity" aria-label="Writing identity"><option>Velvet</option></select>
+        <svg viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg></label>
+    </div>
+    <div class="context">
+      <button id="toggle" role="switch" aria-checked="true" title="Switch contextual writing on or off">Context <i></i></button>
+      <label class="sr" for="amount">Context strength</label>
+      <input id="amount" type="range" min="0" max="200" value="108"><output id="value" for="amount">108%</output>
+    </div>
+    <div class="tools">
+      <button id="tune" aria-expanded="false" aria-controls="behavior" aria-label="Shape"><svg viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg><span>Shape</span></button>
+      <button id="again" aria-label="Redraw the passage" title="Redraw the passage"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>Rewrite</button>
+      <button id="export" class="dark" disabled>Export <svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg></button>
+    </div>
+  </div>
+  <div id="behavior" hidden>
+    <label>Spacing<input type="range" id="spacing" min="-85" max="150" value="0"></label>
+    <label>Arch<input type="range" id="bend" min="-450" max="450" value="0"></label>
+    <label>Writing speed<input type="range" id="speed" min="-100" max="100" value="0"></label>
+    <button id="drawPath" aria-pressed="false">Draw a baseline</button>
+    <button id="reset">Reset</button>
+    <form id="responses">
+      <label>When I type<input type="text" id="trigger" autocomplete="off" maxlength="32" placeholder="ocean" required pattern="[A-Za-z0-9]+" title="One word, using only letters or digits"></label>
+      <label>Make it<select id="effect"><option value="wave">Ripple</option><option value="swell">Grow</option><option value="fade">Shrink</option><option value="rise">Climb</option><option value="fall">Fall</option><option value="rush">Rush</option></select></label>
+      <button class="dark" type="submit">Add rule</button>
+      <span id="rules" aria-live="polite"></span>
+    </form>
+    <p id="guide"></p>
+  </div>
+  <div role="status" id="status" hidden></div>
+</section>
+<section class="collection" id="references">
+  <div class="title"><h2>Reference words</h2><p>One handwriting sample and nine generated studies. <a href="about.html#sources">Where they came from ↗</a></p></div>
+  <div id="samples"></div>
+</section>
+<section class="essay" id="compare">
+  <div><h2>The same <em>e,</em><br>twice.</h2><p>Change the letters on either side. WRITN measures the gaps and draws the middle letter again. The outlines show what moved. The seed and typing speed stay fixed.</p>
+  <div class="test"><label>First word<input id="one" maxlength="3" value="iei" spellcheck="false" autocapitalize="off"></label>
+  <label>Second word<input id="two" maxlength="3" value="wew" spellcheck="false" autocapitalize="off"></label></div></div>
+  <figure><canvas id="overlap" width="950" height="570" role="img" aria-label="Two superimposed e shapes"></canvas>
+  <figcaption><span id="aKey">iei</span><span id="bKey">wew</span><output id="delta"></output></figcaption></figure>
+</section>
+<section class="essay learn"><h2>Start with your<br><em>own hand.</em></h2>
+  <div><p>Take a photo of a sign or write in a notebook. Give WRITN the picture and the words on it. It learns in your browser, then tries the letters you left out.</p>
+  <a href="teach/" class="action">Teach WRITN ↗</a><a href="embed.html" class="more">Use on your site →</a></div>
+</section>
+</main>
+<footer><span>WRITN by <a href="https://kuber.studio">Kuber Mehta</a></span><nav><a href="embed.html">Embed</a><a href="spec.html">Specification</a><a href="credits.html">Credits</a><a href="https://github.com/Kuberwastaken/WRITN">GitHub ↗</a></nav></footer>
+<dialog id="save">
+<form method="dialog"><h2>Export writing</h2><button aria-label="Close">×</button></form>
+<canvas id="preview" width="800" height="350"></canvas>
+<div class="formats"><button id="svg" class="dark">Vector SVG ↓</button><button id="png" class="dark">PNG ↓</button></div>
+<p>Both files have a transparent background. The SVG contains the contours of this particular passage.</p>
+<button id="styleFile">Download .writn style ↓</button><br><button id="copy">Copy editable link ↗</button><p id="feedback" role="status"></p>
+</dialog>
+</body>
+</html>

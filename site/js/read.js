@@ -43,7 +43,16 @@ function inkOf(image, maxDim) {
   }
   // ruled lines: long flat runs that are thin from top to bottom
   for (let y = 1; y < h - 1; y++) { let n = 0; for (let x = 0; x < w; x++) n += ink[y * w + x] || ink[(y - 1) * w + x] || ink[(y + 1) * w + x]; if (n < w * 0.6) continue; for (let x = 0; x < w; x++) { let a = y, b = y; while (a > 0 && ink[(a - 1) * w + x] && y - a < 7) a--; while (b < h - 1 && ink[(b + 1) * w + x] && b - y < 7) b++; if (b - a < 5) for (let j = a; j <= b; j++) ink[j * w + x] = 0; } }
-  return { w, h, ink, canvas: cv, k };
+  // Optional subpixel coverage for contours. The original binary mask
+  // remains authoritative for assigning pixels to a letter.
+  let alpha;
+  if (window.WritnTraces && contrast > 0) {
+    alpha = new Uint8ClampedArray(w * h);
+    for (let i = 0; i < alpha.length; i++) {
+      alpha[i] = 255 * (inkDark ? m1 - L[i] : L[i] - m0) / contrast;
+    }
+  }
+  return { w, h, ink, alpha, canvas: cv, k };
 }
 function blobs(p) {
   const { w, h, ink } = p, lab = new Int32Array(w * h).fill(-1), out = [], st = [];
@@ -90,6 +99,16 @@ function crop(p, ps, em, base, left, G, PX) {
 async function align(model, p, line, text, em, base) {
   const info = model.info.shape, want = []; let sp = false; for (const ch of text) { if (/\s/.test(ch)) { sp = want.length > 0; continue; } if (model.has(ch)) want.push({ ch, sp }); sp = false; }
   const ps = piecesOf(p, line.items, em), P = ps.length, C = want.length, MAX = 7; if (!P || !C) return null;
+  // Cutting through a thick stroke often assigns a detached fragment of
+  // the next letter to its neighbour. Prefer the narrowest plausible seam.
+  for (const s of ps) {
+    s.cross = 0;
+    if (!s.joined) continue;
+    for (let y = 0; y < p.h; y++) {
+      const i = y * p.w + s.x0;
+      if (s.ids.has(p.lab[i]) && s.ids.has(p.lab[i - 1])) s.cross++;
+    }
+  }
   const spans = [], fields = []; for (let i = 0; i < P; i++) for (let j = i + 1; j <= Math.min(P, i + MAX); j++) { const part = ps.slice(i, j), w = Math.max(...part.map(q => q.x1)) - Math.min(...part.map(q => q.x0)) + 1; if (w > 1.3 * em && j > i + 1) break; const c = crop(p, part, em, base, 0.05, N, N / M.SPAN); if (!c.any) continue; spans[i * (P + 1) + j] = { i, j, w: w / em, c, at: fields.length }; fields.push(fieldOf(c.mask)); }
   if (!fields.length) return null; const logp = await model.recognise(fields);
   const cost = new Float64Array((C + 1) * (P + 1)).fill(INF), back = new Int32Array((C + 1) * (P + 1)); cost[0] = 0; const at = (c, i) => c * (P + 1) + i, SKIP = 5;
@@ -99,7 +118,8 @@ async function align(model, p, line, text, em, base) {
     if (c < C) for (let j = i + 1; j <= Math.min(P, i + MAX); j++) {
       const s = spans[i * (P + 1) + j]; if (!s) continue; const ch = want[c].ch, k = model.index.get(ch), alt = ch.toLowerCase() === ch ? ch.toUpperCase() : ch.toLowerCase(), ka = model.index.get(alt);
       let lp = logp[s.at][k]; if (ka !== undefined) lp = Math.max(lp, logp[s.at][ka] - 0.8);       // case is a matter of size, which is uncertain here
-      let q = v + Math.min(9, -lp) + 0.35 * Math.min(12, ((s.w - info.w[k]) / 0.16) ** 2); if (i > 0) { const g = (ps[i].x0 - ps[i - 1].x1) / em; q += want[c].sp ? (g < 0.14 ? 3.5 : 0) : Math.max(0, g - 0.12) * 9; }
+      let q = v + Math.min(9, -lp) + 0.35 * Math.min(12, ((s.w - info.w[k]) / 0.16) ** 2); q += Math.min(2.5, ps[i].cross / em * 22);
+      if (i > 0) { const g = (ps[i].x0 - ps[i - 1].x1) / em; q += want[c].sp ? (g < 0.14 ? 3.5 : 0) : Math.max(0, g - 0.12) * 9; }
       if (q < cost[at(c + 1, j)]) { cost[at(c + 1, j)] = q; back[at(c + 1, j)] = i; }
     }
   }
@@ -121,7 +141,9 @@ async function image(model, img, text, o) {
   for (const g of got) { const same = Math.abs(Math.log(g.em / em)) < 0.45 ? em : g.em; let prev = null;
     for (const f of g.found) {
       const k = model.index.get(f.ch), c = crop(p, f.part, same, g.base, info.l[k], G, PX); if (!c.any) continue; const field = fieldOf(c.mask), reach = window.WritnSet.reachOf(field), o = c.x0 / same - info.l[k];
-      const s = { ch: f.ch, field, sure: f.sure, reach, box: { x: c.x0 / p.k, y: c.y0 / p.k, w: (c.x1 - c.x0 + 1) / p.k, h: (c.y1 - c.y0 + 1) / p.k } }; samples.push(s);
+      const s = { ch: f.ch, field, sure: f.sure, reach, box: { x: c.x0 / p.k, y: c.y0 / p.k, w: (c.x1 - c.x0 + 1) / p.k, h: (c.y1 - c.y0 + 1) / p.k } };
+      if (window.WritnTraces) s.capture = window.WritnTraces.crop(p, f.part, c, same, g.base);
+      samples.push(s);
       if (!/[gjpqyQ,;'"\-.:*=+]/.test(f.ch)) drift.push((c.y1 + 1 - g.base) / same); if (prev) (f.sp ? spaces : gaps).push(f.sp ? (c.x0 - prev.x1) / same : o - prev.o - window.WritnSet.fit(prev.reach, reach, 0)); prev = { reach, o, x1: c.x1 };
     } }
   const rhythm = gaps.length > 3 ? { gap: Math.max(-0.12, Math.min(0.3, med(gaps))), space: spaces.length ? Math.max(0.16, Math.min(0.9, med(spaces))) : 0.34, drift: Math.max(0.006, Math.min(0.05, sdv(drift))), lean: 0.014, scale: 0.02 } : null;
@@ -142,7 +164,12 @@ function font(model, family, chars) {
       };
       if (metrics('serif') !== metrics('monospace')) continue;
     }
-    cx.clearRect(0, 0, G, G); cx.font = `${px}px ${face}`; cx.fillText(ch, -M.X0 * PX, -M.Y0 * PX); const d = cx.getImageData(0, 0, G, G).data, m = new Float32Array(G * G); let n = 0; for (let i = 0; i < m.length; i++) { m[i] = d[i * 4 + 3] / 255; n += m[i]; } if (n > 12) out.push({ ch, field: fieldOf(m), sure: 1 }); }
+    cx.clearRect(0, 0, G, G); cx.font = `${px}px ${face}`; cx.fillText(ch, -M.X0 * PX, -M.Y0 * PX); const d = cx.getImageData(0, 0, G, G).data, m = new Float32Array(G * G); let n = 0; for (let i = 0; i < m.length; i++) { m[i] = d[i * 4 + 3] / 255; n += m[i]; } if (n > 12) {
+      const s = { ch, field: fieldOf(m), sure: 1 };
+      if (window.WritnTraces) s.capture = window.WritnTraces.font(face, cap, ch);
+      out.push(s);
+    }
+  }
   return out;
 }
 /* How much this writer varies: the difference between votes for the same letter written twice. */

@@ -16,8 +16,8 @@ in vec2 q; in vec4 pos; in vec4 form; in vec2 look; uniform vec2 res; out vec2 u
 void main(){ uv=q; tile=vec2(mod(form.w,${COLS}.),floor(form.w/${COLS}.)); size=pos.z*sqrt(form.y*form.z); lk=look;
   vec2 e=vec2(${M.X0.toFixed(2)},${M.Y0.toFixed(2)})+q*${M.SPAN.toFixed(2)}; e.x-=e.y*form.x; e*=form.yz; float c=cos(pos.w),s=sin(pos.w);
   vec2 p=pos.xy+pos.z*vec2(c*e.x-s*e.y,s*e.x+c*e.y); gl_Position=vec4(p/res*vec2(2,-2)+vec2(-1,1),0,1); }`;
-/* Cubic B-spline lookup: a 64px field stays smooth when one letter fills the screen. */
-const FS_LETTER = `#version 300 es
+/* The atlas resolution is independent of the decoder and point editor. */
+const FS_LETTER = N => `#version 300 es
 precision highp float; in vec2 uv; flat in vec2 tile; flat in float size; flat in vec2 lk; uniform sampler2D atlas; uniform float soft; out vec4 o;
 float at(vec2 p){ return texture(atlas,(tile*${N}.+clamp(p,vec2(.5),vec2(${N}.-.5)))/${(COLS * N)}.).r; }
 float cubic(vec2 u){ vec2 p=u*${N}.-.5,i=floor(p),f=p-i,f2=f*f,f3=f2*f; vec2 w0=(1.-f)*(1.-f)*(1.-f)/6.,w1=(4.-6.*f2+3.*f3)/6.,w3=f3/6.,w2=1.-w0-w1-w3,g0=w0+w1,g1=w2+w3,a=i-1.+w1/g0,b=i+1.+w3/g1;
@@ -51,12 +51,26 @@ void main(){ R=vec2(textureSize(ink,0)); vec2 p=uv*R,q=p; if(fx[6]>0.){ float b=
   c=mix(c,mix(body,live,heat),smoothstep(-.6,.6,d)); o=vec4(c,1); }`;
 
 const NOFX = new Float32Array(8);
+function resample(field, size) {
+  const n = Math.sqrt(field.length);
+  if (n === size) return field;
+  const out = new Float32Array(size * size), step = n / size;
+  for (let y = 0; y < size; y++) {
+    const v = clamp((y + 0.5) * step - 0.5, 0, n - 1.001), j = Math.floor(v), q = v - j;
+    for (let x = 0; x < size; x++) {
+      const u = clamp((x + 0.5) * step - 0.5, 0, n - 1.001), i = Math.floor(u), p = u - i, k = j * n + i;
+      out[y * size + x] = mix(mix(field[k], field[k + 1], p), mix(field[k + n], field[k + n + 1], p), q);
+    }
+  }
+  return out;
+}
 class InkField {
-  constructor(canvas) {
+  constructor(canvas, highResolution = false) {
     this.cv = canvas; const gl = this.gl = canvas.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: false });
     if (!gl) throw new Error('WRITN draws with WebGL2, which this browser does not offer.');
     if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) throw new Error('This graphics card cannot draw to float textures.');
-    this.p = { letter: this.prog(VS_LETTER, FS_LETTER), seed: this.prog(VS, FS_SEED), jump: this.prog(VS, FS_JUMP), show: this.prog(VS, FS_SHOW) };
+    const N = this.tileSize = highResolution && gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 160 * COLS ? 160 : M.N;
+    this.p = { letter: this.prog(VS_LETTER, FS_LETTER(N)), seed: this.prog(VS, FS_SEED), jump: this.prog(VS, FS_JUMP), show: this.prog(VS, FS_SHOW) };
     const quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
     this.inst = gl.createBuffer(); this.data = new Float32Array(SLOTS * 10);
     this.vao = gl.createVertexArray(); gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
@@ -86,6 +100,8 @@ class InkField {
   take() { return this.free.length ? this.free.pop() : -1; }
   give(slot) { if (slot >= 0) this.free.push(slot); }
   put(slot, field) {
+    const N = this.tileSize;
+    field = resample(field, N);
     const gl = this.gl, b = this.bytes; for (let i = 0; i < b.length; i++) b[i] = clamp(field[i] * 127.5 + 127.5, 0, 255);
     gl.bindTexture(gl.TEXTURE_2D, this.atlas); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage2D(gl.TEXTURE_2D, 0, (slot % COLS) * N, Math.floor(slot / COLS) * N, N, N, gl.RED, gl.UNSIGNED_BYTE, b);
   }
@@ -129,7 +145,9 @@ class Writer {
   /* o: {fit: true} sizes the passage to fill the canvas; {size} fixes it; {max, pad, align, vary, lean, soft, onChange} */
   constructor(canvas, model, o) {
     this.o = Object.assign({ fit: true, size: 90, max: 420, pad: 40, align: 'center', vary: 1, soft: 0.02, leading: 1.12, context: true }, o || {});
-    this.model = model; this.ink = new InkField(canvas); this.cv = canvas; this.letters = []; this.hand = null; this.push = null; this.phase = 0; this.busy = false; this.dirty = false; this.seen = true; this.axes = {};
+    this.structure = this.o.structure === false ? null : window.WritnStructure;
+    this.traceBases = new WeakMap();
+    this.model = model; this.ink = new InkField(canvas, !!this.structure); this.cv = canvas; this.letters = []; this.hand = null; this.push = null; this.phase = 0; this.busy = false; this.dirty = false; this.seen = true; this.axes = {};
     new IntersectionObserver(e => { this.seen = e[e.length - 1].isIntersecting; if (this.seen) this.wake(); }).observe(canvas);
     new ResizeObserver(() => { this.place(); this.wake(); }).observe(canvas);
     this.still = matchMedia('(prefers-reduced-motion: reduce)').matches; this.last = 0; this.raf = 0;
@@ -192,14 +210,72 @@ class Writer {
   changed() { if (this.o.context) this.moods(); if (this.o.onChange) this.o.onChange(this.text); return this.work(); }
   rewrite() { for (const l of this.letters) l.stale = true; return this.work(); }
   reroll() { for (const l of this.letters) { l.eps = l.eps.map(gauss); l.dr = gauss(); l.dy = gauss(); l.stale = true; } return this.work(); }
+  // A small proof of the live style selects the structure. For nearby edits
+  // keep the same fit while continuing to decode every shape at its new style.
+  async matchingHand(hand, base) {
+    const api = this.structure;
+    if (!api) return hand;
+    if (!api.ready) {
+      try { await api.load(); }
+      catch { this.structure = null; return hand; }
+    }
+    if (hand.structure) return hand;
+    const z = base.map(level => level.slice());
+    for (const [name, value] of Object.entries(this.axes)) {
+      const direction = this.model.info.axes[name]?.v;
+      if (direction && value) for (const level of z) for (let i = 0; i < M.Z; i++) level[i] += value * direction[i];
+    }
+    const previous = this.match;
+    const distance = previous ? Math.hypot(...z[0].map((v, i) => v - previous.z[i])) : Infinity;
+    if (distance < 0.38 && hand.delta === previous.delta && hand.detail === previous.detail) {
+      return { ...hand, structure: previous.fit };
+    }
+    const samples = await this.model.write(Array.from('anRHog', ch => ({ ch, z })), hand);
+    const fit = api.fit(samples);
+    this.match = { fit, z: z[0], delta: hand.delta, detail: hand.detail };
+    return { ...hand, structure: fit };
+  }
+  // A personal trace is already the writer's neutral shape. Measure how this
+  // particular occurrence departs from the model's own neutral prediction.
+  async traceFields(hand, todo) {
+    if (!hand.traces || !this.structure) return null;
+    let fields = this.traceBases.get(hand);
+    if (!fields) { fields = new Map(); this.traceBases.set(hand, fields); }
+    const missing = new Set();
+    for (const { ch } of todo) if (hand.traces[ch] && !fields.has(ch)) missing.add(ch);
+    if (missing.size) {
+      const out = await this.model.write(Array.from(missing, ch => ({ ch, z: hand.zs })), hand);
+      for (const g of out) fields.set(g.ch, g.field);
+    }
+    return fields;
+  }
   async work() {
     this.dirty = true; if (this.busy || !this.hand) return; this.busy = true;
     try {
       while (this.dirty || this.from) {
-        this.dirty = false; const base = this.base(), todo = this.letters.filter(l => (l.stale || this.from) && !l.gone && l.ch.trim()); for (const l of this.letters) l.stale = false;
+        this.dirty = false;
+        const hand = this.hand, moving = !!this.from, base = this.base();
+        const todo = this.letters.filter(l => (l.stale || moving) && !l.gone && l.ch.trim());
+        for (const l of this.letters) l.stale = false;
         if (todo.length) {
-          const out = await this.model.write(todo.map(l => ({ ch: l.ch, z: this.styleFor(l, base) })), this.hand);
-          out.forEach((g, i) => { const l = todo[i]; if (l.slot < 0) l.slot = this.ink.take(); if (l.slot < 0) return; l.field = g.field; l.adv = g.adv; l.reach = reachOf(g.field); this.ink.put(l.slot, g.field); });
+          const render = await this.matchingHand(hand, base);
+          if (this.hand !== hand) continue;
+          const neutral = await this.traceFields(hand, todo);
+          if (this.hand !== hand) continue;
+          const out = await this.model.write(todo.map(l => ({ ch: l.ch, z: this.styleFor(l, base) })), hand);
+          if (this.hand !== hand) continue;
+          out.forEach((g, i) => {
+            const l = todo[i];
+            if (l.gone || !this.letters.includes(l)) return;
+            if (l.slot < 0) l.slot = this.ink.take();
+            if (l.slot < 0) return;
+            if (neutral?.has(g.ch)) g.neutralField = neutral.get(g.ch);
+            const crisp = render.structure && this.structure?.raster(g, render, this.ink.tileSize);
+            l.field = crisp ? resample(crisp, N) : g.field;
+            l.reach = reachOf(l.field);
+            l.adv = crisp ? mix(l.reach.x1 + 0.055, g.adv, 0.12) : g.adv;
+            this.ink.put(l.slot, crisp || g.field);
+          });
         }
         this.place(); this.wake(); if (this.from) await new Promise(requestAnimationFrame);
       }
