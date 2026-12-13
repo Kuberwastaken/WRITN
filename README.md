@@ -1,75 +1,94 @@
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/hero-dark.png"><img src="docs/hero-light.png" alt="The word writn as one body of ink, with the points that carry its shape and contour lines running round the whole word"></picture></p>
+[![WRITN, drawn in eight of the twenty live materials](docs/writing.webp)](https://kuber.studio/WRITN/)
 
 # WRITN
 
-Every font you've ever used is a box. In the 1450s a letter became a block of metal so it was convenient to reuse, and almost six centuries later every digital font still fakes that block and stamps it out the same way.
+Type a word. Pull its middle up by the roots. Turn the strokes into a wreath, a length of coiled tubing, or a newspaper halftone. Change the word and the same drawing rules apply to the new letters.
 
-WRITN learns what makes a piece of lettering itself, then makes new letters in it as you type. Show it a shop sign, a poster, a tag, a blackletter masthead or your own handwriting. A small model trains on it in your browser, and then you write with it.
+**[Playground](https://kuber.studio/WRITN/)** · [Teach a typeface](https://kuber.studio/WRITN/teach/) · [Neural lab](https://kuber.studio/WRITN/lab.html) · [Technical specification](https://kuber.studio/WRITN/spec.html)
 
-**Site:** https://kuber.studio/WRITN/
+## Twenty ways to write
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/wild-dark.png"><img src="docs/wild-light.png" alt="Six letterings nobody drew: crossed, sliced, ribbed and blocked, each with its number"></picture>
+[![Twenty WRITN specimens from Helix to Flux](docs/collection.png)](https://kuber.studio/WRITN/#typefaces)
 
-## What is different from a font
+Start with [a garden](https://kuber.studio/WRITN/?face=Laurel&text=GARDEN), [a masthead](https://kuber.studio/WRITN/?face=Edition&text=Edition) or [a theatre sign](https://kuber.studio/WRITN/?face=Marquee&text=OPEN). Each pen has its own way of moving through a bend, crossing a stroke and lifting off the page.
 
-| A font | WRITN |
-|---|---|
-| One drawing per character, repeated | A new letter for every keypress. No two e's match |
-| A box per letter, with a fixed advance width | Each letter is fitted against the shape beside it |
-| Outlines, drawn one after another | The whole passage is one field of ink, so letters lean, touch and fuse |
-| Weight and width axes its designer chose | 64 numbers you can move anywhere, including between two letterings |
-| Pull a point and one corner of one letter moves | Pull a point and the model finds the style that would put it there. Every letter follows |
-| Effects are applied letter by letter | A slice, a wave or a hollow runs through the whole passage, because it is one shape |
-| Doesn't know what it says | `LOUD`, `quiet...` and what words mean change how they are written |
-| A file of letters | A file of style. `.writn` holds no letters at all |
+- Start typing to replace the opening word. Use **Esc** to leave the editor, then **←** and **→** to change pens.
+- Choose **Adjust → Pull anchors** to bend the whole composition. Drag the handles or use arrow keys on a focused handle. Double-click a handle to release it.
+- **Export** saves a 3,200-pixel PNG with an optional transparent background. An editable link carries the public pen, text, seed, controls and anchor positions. Anyone with the link can read that text.
 
-## How it works
+## Give it your hand
 
-1. **Read.** An encoder looks at each letter it is shown and votes for a style, 64 numbers. The votes are pooled. The same network recognises characters, which is how a page of joined writing is taken apart when you say what it says (`site/js/read.js`).
-2. **Learn.** Starting from that reading, the model trains on those letters in the browser with TensorFlow.js (`Model.learn` in `site/js/model.js`). It keeps two results: a short, gentle one for the letters it was never shown, and a longer close study for the ones it was. `train/adapt.py` is the experiment behind that.
-3. **Write.** A decoder takes a style and a character and makes a 64×64 signed distance field. Each keypress gets a slightly different style, by as much as the letters you showed it differ from each other.
-4. **Fuse.** All the fields are summed into one before anything is drawn (`site/js/page.js`).
+1. In [Teach](https://kuber.studio/WRITN/teach/), draw on the guidelines, photograph lettering and transcribe it, or load a local font you can use. For a first try, the built-in cursive sample needs no file.
+2. Check the cuts before training. Exclude anything it has read incorrectly. Include different letters to teach the shape and repeated letters to teach how it varies.
+3. Inspect the generated alphabet. Name the typeface and save it to **My typefaces**. Open it in the playground to use your own strokes with any of the twenty pens.
+4. Export a **.writn** file for backup. The library lives in this browser’s IndexedDB. Clearing site data removes it. Your learned model can reproduce personal handwriting, so treat that file with care.
 
-Nothing you type, draw or upload leaves the page.
+## What makes the letters
 
-## Wilder than its sources
+**The playground** starts with 94 original centreline drawings or paths extracted from your learned typeface. It uses a seeded process to vary each occurrence, checks how far previous strokes reach into the line and fits the next stroke against them. A moving field and six optional anchors bend the passage. Canvas draws each pen along these paths without consulting installed fonts for the specimen. The interface uses ordinary browser text.
 
-A font library is mostly well-behaved, so half of what the model studies is bent first (`train/wild.py`): stretched, leaned, waved, tapered, reversed in contrast, one recipe per design so that it stays a style. When you press **Go wild**, two letterings are crossed and pushed, and the half of the model that reads decides whether the half that writes is still legible. Every result has a number, and the number is a link: `https://kuber.studio/WRITN/#2026`. Numbers belong to a version of the model, so retraining reshuffles them.
+**The neural writer** learns from examples. The base network was trained on [openly licensed type families](https://kuber.studio/WRITN/credits.html). A decoder generates a 64 × 64 signed distance field for a character at a given style. In the lab, WebGL2 combines the fields before drawing. Pulling a point changes the common style and rewrites the other letters too.
 
-## Layout
+**The browser trainer** adapts four style vectors and decoder weights, then solves for a shared detail layer in place of the former 260-step second training pass. Repeated examples teach it which dimensions tend to vary together. The base checkpoint is unchanged.
 
-```
-site/            the website, static, no build step
-  js/model.js      the model: read, write, learn
-  js/read.js       lettering out of photos, pages and fonts
-  js/page.js       the field renderer and the passage
-  js/points.js     points that pull the whole style
-  js/knobs.js      bending the finished ink
-  js/hand.js       the .writn file
-  model/           trained weights (9 MB) and the map of letterings
-  matter/          Melt, Heap, Ductus, Mycel, Murmur: five answers to "what is a letter made of?"
-train/           how the model was made (PyTorch, runs on a laptop CPU)
-tools/           browser tests, and pictures.js for the images here
-```
+| Three-face Chrome benchmark | Previous | Current |
+| --- | ---: | ---: |
+| Total fitting time | 36.01 s | 6.17 s |
+| Mean ink overlap on supplied letters | 87.43% | 92.71% |
+| Mean ink overlap on withheld letters | 59.65% | 59.65% |
+| Typical saved file | 1.39 MB | 2.09 MB |
 
-## Run it
+This small comparison uses 22 supplied and 40 withheld characters per face. Connected scripts remain difficult. See the [measurement method, limitations and file format](docs/neural.md). The playground supports printable ASCII, space and line breaks. The neural writer has an 80-character Latin repertoire. Fine details may disappear during tracing.
 
-```sh
-python -m http.server -d site 8000         # then open http://localhost:8000
-cd tools && npm install && npm test        # needs Chrome
-```
+## Further experiments
 
-## Train it
+The [style map](https://kuber.studio/WRITN/lab.html#map), [poster](https://kuber.studio/WRITN/lab.html#poster) and [numbered styles](https://kuber.studio/WRITN/#2026) live in the neural lab. Matter explores five other materials.
 
-```sh
+[Melt](https://kuber.studio/WRITN/matter/melt/) · [Heap](https://kuber.studio/WRITN/matter/heap/) · [Ductus](https://kuber.studio/WRITN/matter/ductus/) · [Mycel](https://kuber.studio/WRITN/matter/mycel/) · [Murmur](https://kuber.studio/WRITN/matter/murmur/)
+
+## Run locally
+
+The site is static. Serve the site directory over HTTP and open [localhost:8000](http://localhost:8000). No build step or API key is required. Teach and Neural lab use TensorFlow.js and WebGL2. The standard pens use Canvas 2D.
+
+~~~sh
+python -m http.server -d site 8000
+~~~
+
+For Chrome tests, set CHROME to the browser executable if it is outside the paths in tools/browser.js.
+
+~~~sh
+cd tools
+npm ci
+npm test
+node neural-bench.js           # additional Windows typeface benchmark
+node specimens.js              # regenerate README and link previews with ffmpeg
+~~~
+
+## Change the system
+
+| File | Role |
+| --- | --- |
+| [spines.js](site/js/spines.js) | Original paths, with 100 units per capital height |
+| [loom.js](site/js/loom.js) and [atelier.js](site/js/atelier.js) | Layout, deformation and pens |
+| [press.js](site/js/press.js) | Input, motion, sharing and export |
+| [model.js](site/js/model.js) and [page.js](site/js/page.js) | Neural model, local adaptation and field rendering |
+| [read.js](site/js/read.js) and [teach.js](site/js/teach.js) | Drawings, segmentation and teaching workflow |
+| [hand.js](site/js/hand.js) and [library.js](site/js/library.js) | Portable files and browser library |
+| [learned-spines.js](site/js/learned-spines.js) | Distance fields to sampled pen movements |
+
+To contribute a pen, add a drawing function and an entry to WritnAtelier in atelier.js. Give it a unique name, ink and paper colours, pressure, width and flow. Draw only from the provided path, time and seeded randomness. Check mixed case, digits, punctuation, touch layout and transparency. The [specification](https://kuber.studio/WRITN/spec.html) includes a minimal rendering example.
+
+## Rebuild the base model
+
+The Python scripts under train/ use PyTorch. Replacing the checkpoint can invalidate saved styles and reshuffle numbered specimens. Keep the weights, metadata and style map together.
+
+~~~sh
 git clone --depth 1 https://github.com/google/fonts
 cd train
-python build_dataset.py --fonts ../fonts --out DATA    # fonts to distance fields
-python train.py --data DATA --hours 3                  # resumes if stopped
-python peek.py --data DATA                             # unseen families, true and written
-python adapt.py --data DATA                            # which fine-tuning helps letters it wasn't shown
-python export.py --data DATA --out ../site/model       # weights for the browser
+python build_dataset.py --fonts ../fonts --out DATA
+python train.py --data DATA --hours 3
+python peek.py --data DATA
+python adapt.py --data DATA
+python export.py --data DATA --out ../site/model
 python credits.py --data DATA
-```
-
-5% of families are kept out of training, chosen by a hash of their name, and every result quoted here is measured on those.
+~~~

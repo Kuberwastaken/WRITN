@@ -16,10 +16,51 @@ const SIZES = [1, 2, 4, 8, 16, 32, 64], sized = n => SIZES.find(s => s >= n) || 
 const BIG = 4096;
 const pnorm = x => tf.div(x, tf.sqrt(tf.add(tf.mean(tf.square(x), -1, true), 1e-6)));
 
+/* A quadratic expansion of the learned character embedding supplies stable
+   features, while the decoder's hidden state varies with the current style. */
+const FEATURES = 128;
+function features(h, e) {
+  const folded = tf.sum(tf.reshape(h, [h.shape[0], -1, 32]), 1);
+  return tf.div(tf.concat([pnorm(e), pnorm(tf.square(e)), pnorm(folded)], 1), Math.sqrt(FEATURES));
+}
+
+/* Factor X Xᵀ + diag(penalty) in double precision. */
+function cholesky(x, penalty) {
+  const n = penalty.length, width = x.length / n, L = new Float64Array(n * n);
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j <= i; j++) {
+      let s = i === j ? penalty[i] : 0;
+      for (let k = 0; k < width; k++) s += x[i * width + k] * x[j * width + k];
+      for (let k = 0; k < j; k++) s -= L[i * n + k] * L[j * n + k];
+      L[i * n + j] = i === j ? Math.sqrt(s) : s / L[j * n + j];
+    }
+  }
+  return L;
+}
+
+/* Solve (X Xᵀ + diag(penalty)) A = X. At most 80 equations. */
+function ridge(x, penalty) {
+  const n = penalty.length, L = cholesky(x, penalty), a = Float64Array.from(x);
+  for (let k = 0; k < FEATURES; k++) {
+    for (let i = 0; i < n; i++) {
+      let s = a[i * FEATURES + k];
+      for (let j = 0; j < i; j++) s -= L[i * n + j] * a[j * FEATURES + k];
+      a[i * FEATURES + k] = s / L[i * n + i];
+    }
+    for (let i = n - 1; i >= 0; i--) {
+      let s = a[i * FEATURES + k];
+      for (let j = i + 1; j < n; j++) s -= L[j * n + i] * a[j * FEATURES + k];
+      a[i * FEATURES + k] = s / L[i * n + i];
+    }
+  }
+  return Float32Array.from(a);
+}
+
 /* A style per depth, plus whatever weights moved while learning. */
 class Hand {
   constructor(z, opts) { opts = opts || {}; this.zs = Array.isArray(z) ? z : [z, z, z, z]; this.delta = opts.delta || null; this.name = opts.name || 'untitled'; this.rhythm = opts.rhythm || null; this.spread = opts.spread || null; this.own = opts.own || null; }
   get z() { return this.zs[0]; }
+  dispose() { tf.dispose([this.delta, this.own && this.own.delta, this.detail && this.detail.weights]); }
 }
 
 class Model {
@@ -71,28 +112,35 @@ class Model {
   async read(samples) { return (await this.votes(samples)).z; }
 
   /* ---- writing ---- */
-  decode(w, zs, ids) {
+  decode(w, zs, ids, detail, includeFeatures = false) {
     const e = tf.gather(w['D.emb'], ids); let h = act(this.dense(w, 'D.start', tf.concat([zs[0], e], 1)));
     for (let i = 0; i < LEVELS - 1; i++) h = tf.add(h, act(tf.add(this.dense(w, 'D.mix.' + i, pnorm(h)), this.dense(w, 'D.film.' + i, tf.concat([zs[i + 1], e], 1)))));
-    h = pnorm(h); return [tf.reshape(this.dense(w, 'D.last', h), [-1, N, N, 1]), tf.add(tf.mul(this.dense(w, 'D.adv', h), 0.1), 0.55)];
+    h = pnorm(h);
+    let field = this.dense(w, 'D.last', h);
+    if (detail) field = tf.add(field, tf.matMul(features(h, e), detail.weights));
+    const output = [tf.reshape(field, [-1, N, N, 1]), tf.add(tf.mul(this.dense(w, 'D.adv', h), 0.1), 0.55)];
+    if (includeFeatures) output.push(h, e);
+    return output;
   }
   weights(part) { return part && part.delta ? Object.assign({}, this.w, part.delta) : this.w; }
   /* items: [{ch, z}] where z is a style or one style per depth. hand: what moved while learning.
      Letters the writer showed come from the part of the hand that studied them closely; the rest from the part that did not. */
   async write(items, hand) {
-    const out = new Array(items.length), own = hand && hand.own, close = [], rest = []; items.forEach((it, i) => (own && own.chars.includes(it.ch) ? close : rest).push(i));
-    const run = async (idx, part, shift) => {
+    const out = new Array(items.length), own = hand && hand.own, detail = hand && hand.detail, close = [], rest = [];
+    const known = own || detail;
+    items.forEach((it, i) => (known && known.chars.includes(it.ch) ? close : rest).push(i));
+    const run = async (idx, part, shift, layer) => {
       const w = this.weights(part);
       for (let i = 0; i < idx.length; i += 64) {
         const ids = idx.slice(i, i + 64), n = sized(ids.length);
         const [f, a] = tf.tidy(() => {
           const zs = []; for (let l = 0; l < LEVELS; l++) { const d = new Float32Array(n * Z); ids.forEach((q, k) => { const z = items[q].z instanceof Float32Array ? items[q].z : items[q].z[l]; for (let v = 0; v < Z; v++) d[k * Z + v] = z[v] + (shift ? own.zs[l][v] - hand.zs[l][v] : 0); }); zs.push(tf.tensor2d(d, [n, Z])); }
-          return this.decode(w, zs, this.ids(ids.map(q => items[q].ch), n));
+          return this.decode(w, zs, this.ids(ids.map(q => items[q].ch), n), layer);
         });
         const [fd, ad] = await Promise.all([f.data(), a.data()]); f.dispose(); a.dispose(); ids.forEach((q, k) => { out[q] = { ch: items[q].ch, field: fd.slice(k * N * N, (k + 1) * N * N), adv: ad[k] }; });
       }
     };
-    await run(rest, hand, false); await run(close, own, true); return out;
+    await run(rest, hand, false); await run(close, own || hand, !!own, detail); return out;
   }
 
   /* ---- being pulled ---- */
@@ -110,36 +158,136 @@ class Model {
     const out = await this.write(samples.map(s => ({ ch: s.ch, z: hand.zs })), hand); let sum = 0;
     out.forEach((g, i) => { const t = samples[i].field; let n = 0, u = 0; for (let k = 0; k < t.length; k++) { const a = g.field[k] > 0, b = t[k] > 0; if (a && b) n++; if (a || b) u++; } sum += u ? n / u : 1; }); return sum / out.length;
   }
-  /* Reading gives a first guess. Learning has two stages, because train/adapt.py shows they pull apart:
-     a short gentle one, which is what helps letters it was never shown, then a longer close study of the letters it was. */
+  /* One target per character. Read confidence controls the contribution of uncertain
+     cuts without throwing unusual lettering away. Frequencies in prose are incidental. */
+  examples(samples, votes) {
+    const groups = new Map();
+    samples.forEach((s, i) => {
+      if (!groups.has(s.ch)) groups.set(s.ch, []);
+      groups.get(s.ch).push({ s, i, q: Number.isFinite(s.sure) ? Math.sqrt(Math.max(0.04, Math.min(1, s.sure))) : 1 });
+    });
+    const trust = [], examples = [];
+    for (const [ch, group] of groups) {
+      const centre = new Float32Array(N * N), sum = group.reduce((a, v) => a + v.q, 0);
+      for (const { s, i, q } of group) {
+        trust[i] = votes.trust[i] * q / group.length;
+        for (let j = 0; j < centre.length; j++) centre[j] += s.field[j] * q / sum;
+      }
+      // A mean of offset fine strokes can have no ink left at all. Choose the
+      // example nearest the weighted centre and keep its actual topology.
+      let field, best = Infinity;
+      for (const { s, q } of group) {
+        let d = 0;
+        for (let j = 0; j < centre.length; j++) d += (s.field[j] - centre[j]) ** 2;
+        const score = (d + 1e-6) / q;
+        if (score < best) { field = s.field; best = score; }
+      }
+      examples.push({ ch, field, confidence: sum / group.length });
+    }
+    const sum = trust.reduce((a, b) => a + b, 0), z = new Float32Array(Z);
+    votes.each.forEach((v, i) => { for (let j = 0; j < Z; j++) z[j] += v[j] * trust[i] / sum; });
+    votes.z = z; votes.trust = trust.map(v => v / sum);
+    return examples;
+  }
+
+  /* Learn which coordinates move together when the writer repeats a character.
+     Normalising each column gives a factor of the within-character correlation
+     matrix. Spread (read.js) sets the magnitude separately. */
+  variation(samples, votes) {
+    const groups = new Map(), basis = [], norm = new Float64Array(Z);
+    samples.forEach(({ ch }, i) => {
+      if (!groups.has(ch)) groups.set(ch, []);
+      groups.get(ch).push(votes.each[i]);
+    });
+    if (samples.length - groups.size < 6) return null;
+    for (const group of groups.values()) {
+      if (group.length < 2) continue;
+      const mean = new Float64Array(Z);
+      for (const z of group) for (let k = 0; k < Z; k++) mean[k] += z[k] / group.length;
+      for (const z of group) {
+        const d = z.map((x, k) => x - mean[k]);
+        for (let k = 0; k < Z; k++) norm[k] += d[k] ** 2;
+        basis.push(d);
+      }
+    }
+    // Store an aggregate factor, keeping individual votes out of the file.
+    const x = new Float64Array(Z * basis.length);
+    for (let k = 0; k < Z; k++) {
+      const scale = Math.sqrt(norm[k]) || 1;
+      basis.forEach((d, j) => { x[k * basis.length + j] = d[k] / scale; });
+    }
+    const L = cholesky(x, new Float64Array(Z).fill(1e-8));
+    return Array.from({ length: Z }, (_, i) => Float32Array.from({ length: Z }, (_, j) => L[j * Z + i]));
+  }
+
+  /* Fit a shared linear head on what the base network still misses.
+     It only applies to observed characters, preserving transfer to unseen ones. */
+  async adapt(hand, examples, target, ids) {
+    const n = examples.length;
+    const [x, residual] = tf.tidy(() => {
+      const z = hand.zs.map(v => tf.tile(tf.tensor2d(v, [1, Z]), [n, 1]));
+      const [p, , h, e] = this.decode(this.weights(hand), z, ids, null, true);
+      return [features(h, e), tf.reshape(tf.sub(target, p), [n, N * N])];
+    });
+    try {
+      const a = ridge(await x.data(), examples.map(s => 0.003 / s.confidence ** 2));
+      const weights = tf.tidy(() => tf.matMul(tf.tensor2d(a, [n, FEATURES]), residual, true));
+      return { chars: examples.map(s => s.ch).join(''), weights };
+    } finally { tf.dispose([x, residual]); }
+  }
+
+  /* Learn a style that transfers, then solve the detail layer in one pass. */
   async learn(samples, o) {
-    o = Object.assign({}, this.info.recipe, o || {}); const v = await this.votes(samples), n = samples.length, total = o.steps + o.close.steps, losses = [];
-    const zs = Array.from({ length: LEVELS }, () => tf.variable(tf.tensor2d(v.z, [1, Z]))), moved = {}; for (const name of Object.keys(this.w)) if (o.layers.some(l => name.startsWith(l))) moved[name] = tf.variable(this.w[name].clone());
-    const w = Object.assign({}, this.w, moved), target = this.stack(samples.map(s => s.field)), all = this.ids(samples.map(s => s.ch)), z0 = tf.tensor2d(v.z, [1, Z]), varsW = Object.values(moved), B = Math.min(n, o.batch || 24);
-    const snap = async () => { const z = []; for (const q of zs) z.push((await q.data()).slice()); const delta = {}; for (const k in moved) delta[k] = moved[k].clone(); return { zs: z, delta: varsW.length ? delta : null }; }, drop = h => h && h.delta && tf.dispose(Object.values(h.delta));
-    const hand = new Hand(Array.from({ length: LEVELS }, () => v.z.slice()), { name: o.name }); hand.votes = v; hand.before = await this.likeness(samples, hand);
-    const chars = Array.from(new Set(samples.map(s => s.ch))).join(''); let step = 0;
-    for (const stage of [{ steps: o.steps, lrZ: o.lrZ, lrW: o.lrW, noise: o.noise }, o.close]) {
-      const optZ = tf.train.adam(stage.lrZ, 0.9, 0.99), optW = tf.train.adam(stage.lrW, 0.9, 0.99);
-      for (let s = 0; s < stage.steps && !(o.stop && o.stop()); s++) {
-        const pick = n <= B ? null : tf.tensor1d(Array.from({ length: B }, () => Math.floor(Math.random() * n)), 'int32');
+    if (!samples.length || samples.some(s => !this.has(s.ch) || s.field.length !== N * N || !s.field.every(Number.isFinite))) throw Error('Invalid lettering examples');
+    o = Object.assign({}, this.info.recipe, o || {});
+    const v = await this.votes(samples), examples = this.examples(samples, v), n = examples.length;
+    const losses = [], hand = new Hand(Array.from({ length: LEVELS }, () => v.z.slice()), { name: o.name });
+    hand.votes = v; hand.basis = this.variation(samples, v); hand.before = await this.likeness(samples, hand);
+    const target = this.stack(examples.map(s => s.field)), all = this.ids(examples.map(s => s.ch));
+    const z0 = tf.tensor2d(v.z, [1, Z]), zs = Array.from({ length: LEVELS }, () => tf.variable(z0)), moved = {};
+    for (const name of Object.keys(this.w)) if (o.layers.some(l => name.startsWith(l))) moved[name] = tf.variable(this.w[name]);
+    const w = Object.assign({}, this.w, moved), varsW = Object.values(moved), B = Math.min(n, o.batch || 24);
+    const optZ = tf.train.adam(o.lrZ, 0.9, 0.99), optW = tf.train.adam(o.lrW, 0.9, 0.99);
+    const order = examples.map((_, i) => i);
+    const readStyle = () => Promise.all(zs.map(async z => (await z.data()).slice()));
+    try {
+      for (let step = 1; step <= o.steps && !o.stop?.(); step++) {
+        // Each batch is sampled without replacement.
+        for (let i = 0; i < B && B < n; i++) {
+          const j = i + Math.floor(Math.random() * (n - i));
+          [order[i], order[j]] = [order[j], order[i]];
+        }
+        const pick = B < n ? tf.tensor1d(order.slice(0, B), 'int32') : null;
         const { value, grads } = tf.variableGrads(() => {
-          const t = pick ? tf.gather(target, pick) : target, id = pick ? tf.gather(all, pick) : all, m = id.shape[0], [p] = this.decode(w, zs.map(z => tf.add(tf.tile(z, [m, 1]), tf.randomNormal([m, Z], 0, stage.noise))), id);
+          const t = pick ? tf.gather(target, pick) : target, id = pick ? tf.gather(all, pick) : all, m = id.shape[0], [p] = this.decode(w, zs.map(z => tf.add(tf.tile(z, [m, 1]), tf.randomNormal([m, Z], 0, o.noise))), id);
           const near = tf.add(0.25, tf.exp(tf.neg(tf.square(tf.div(t, 0.3))))), dist = tf.mean(tf.mul(near, tf.abs(tf.sub(tf.clipByValue(p, -1.3, 1.3), t))));
           const lo = tf.mul(p, 14), y = tf.sigmoid(tf.mul(t, 14)), ink = tf.mean(tf.add(tf.sub(tf.relu(lo), tf.mul(lo, y)), tf.log1p(tf.exp(tf.neg(tf.abs(lo))))));
           const slope = a => { const sh = a[1] ? [m, N - 1, N, 1] : [m, N, N - 1, 1], z = [0, 0, 0, 0], d = x => tf.sub(tf.slice(x, a, sh), tf.slice(x, z, sh)); return tf.mean(tf.mul(tf.slice(near, a, sh), tf.abs(tf.sub(d(p), d(t))))); };
           const stay = tf.addN(zs.map(z => tf.mean(tf.square(tf.sub(z, z0))))); return tf.mul(BIG, tf.addN([dist, tf.mul(0.35, ink), tf.mul(1.5, tf.add(slope([0, 1, 0, 0]), slope([0, 0, 1, 0]))), tf.mul(o.stay, stay)]));
         }, zs.concat(varsW));
-        const gz = {}, gw = {}; for (const z of zs) gz[z.name] = grads[z.name]; for (const x of varsW) gw[x.name] = grads[x.name]; optZ.applyGradients(gz); if (varsW.length) optW.applyGradients(gw);
-        losses.push((await value.data())[0] / BIG); value.dispose(); tf.dispose(grads); if (pick) pick.dispose(); step++;
-        if (o.onStep) await o.onStep({ step, steps: total, losses, look: async f => { const now = await snap(), h = new Hand(hand.zs, { delta: hand.delta }); if (stage === o.close) h.own = Object.assign(now, { chars }); else Object.assign(h, now); await f(h); drop(now); } });
+        const gz = {}, gw = {};
+        for (const z of zs) gz[z.name] = grads[z.name];
+        for (const x of varsW) gw[x.name] = grads[x.name];
+        optZ.applyGradients(gz);
+        if (varsW.length) optW.applyGradients(gw);
+        losses.push((await value.data())[0] / BIG);
+        value.dispose(); tf.dispose(grads); if (pick) pick.dispose();
+        if (o.onStep) await o.onStep({ step, steps: o.steps, losses,
+          look: async f => f(new Hand(await readStyle(), { delta: moved })) });
         await tf.nextFrame();
       }
-      const got = await snap(); if (stage === o.close) hand.own = Object.assign(got, { chars }); else { hand.zs = got.zs; hand.delta = got.delta; } optZ.dispose(); optW.dispose();
+      hand.zs = await readStyle(); hand.delta = {};
+      for (const k in moved) hand.delta[k] = moved[k].clone();
+      if (!o.stop?.() && o.close?.steps !== 0) hand.detail = await this.adapt(hand, examples, target, all);
+      hand.after = await this.likeness(samples, hand); hand.losses = losses;
+      return hand;
+    } catch (error) {
+      hand.dispose(); throw error;
+    } finally {
+      optZ.dispose(); optW.dispose(); tf.dispose([target, all, z0, ...zs, ...varsW]);
     }
-    hand.after = await this.likeness(samples, hand); hand.losses = losses; tf.dispose([target, all, z0, ...zs, ...varsW]); return hand;
   }
 }
 window.WritnModel = Model; window.WritnHand = Hand;
-Object.assign(Model, { N, SPAN, X0, Y0, CLIP, Z, LEVELS });
+Object.assign(Model, { N, SPAN, X0, Y0, CLIP, Z, LEVELS, FEATURES });
 })();

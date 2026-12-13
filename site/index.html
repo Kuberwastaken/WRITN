@@ -3,127 +3,108 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>WRITN</title>
-<meta name="description" content="Every font is a box. WRITN learns the style of any lettering and writes new letters in it as you type.">
-<meta property="og:title" content="WRITN"><meta property="og:description" content="Every font is a box. WRITN learns the style of any lettering and writes new letters in it as you type."><meta property="og:image" content="https://kuber.studio/WRITN/og.png"><meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="icon.svg"><link rel="stylesheet" href="writn.css">
-<style>
-#hero { height: calc(100svh - 57px - 284px); min-height: 330px; }
-.desk { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px 34px; align-items: start; min-height: 284px; padding-block: 20px 24px; background: var(--case); border-block: 1px solid var(--lo); box-shadow: inset 0 1px 0 var(--hi); }
-.desk .glass { height: 104px; touch-action: none; }
-#ruler { cursor: ew-resize; }
-#nums { cursor: ns-resize; }
-.row2 { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 16px 34px; align-items: center; justify-content: space-between; }
-.keys { display: flex; flex-wrap: wrap; gap: 9px; }
-.keys output { align-self: center; min-width: 5.6em; font-size: 14px; color: var(--dim); font-variant-numeric: tabular-nums; }
-
-section.s { padding-block: clamp(52px, 7vw, 104px); }
-.two { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 20px 6vw; align-items: end; }
-.two p + p { margin-top: 12px; }
-h1 { margin: 0; font-size: clamp(28px, 3.5vw, 48px); line-height: 1.1; letter-spacing: -.025em; font-weight: 700; text-wrap: balance; }
-.plain { margin: 0; font-size: 16px; line-height: 1.4; font-weight: 700; }
-
-.same { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; padding-bottom: clamp(52px, 7vw, 104px); }
-.same > div { display: grid; grid-template-rows: auto 1fr; gap: 10px; }
-.cells { display: grid; grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(3, 1fr); height: clamp(250px, 27vw, 400px); border: 1px solid var(--rule); }
-.cells span { display: grid; place-items: center; box-shadow: 0 0 0 .5px var(--rule); font: clamp(40px, 6.6vw, 104px)/.7 Georgia, "Times New Roman", serif; padding-bottom: .16em; }
-#many { height: clamp(250px, 27vw, 400px); border: 1px solid var(--rule); }
-.same > .under { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--dim); }
-.under input { width: 44px; height: 40px; text-align: center; font-size: 20px; border: 1px solid var(--lo); border-radius: 4px; background: var(--glass); color: var(--text); box-shadow: inset 0 1px 3px rgb(0 0 0 / .13); }
-.under output { margin-left: auto; font-variant-numeric: tabular-nums; }
-
-.teach { background: var(--case); border-block: 1px solid var(--lo); }
-.teach .head, .teach .two { --paper: var(--case); }
-.rig { display: grid; grid-template-columns: minmax(250px, 340px) minmax(0, 1fr); gap: 28px; margin-top: 34px; }
-.pad { aspect-ratio: 1; touch-action: none; cursor: crosshair; background: #fff; }
-.acts { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 14px; }
-.acts .btn { flex: 1; }
-#guess { height: 100%; min-height: 380px; border: 1px solid var(--lo); border-radius: 4px; overflow: hidden; box-shadow: inset 0 1px 3px rgb(0 0 0 / .13); }
-
-.map { --paper: #131416; --ink: #f0f0ec; --contour: #4a57e0; --text: #e9eaea; --dim: #a0a5a9; background: var(--paper); color: var(--text); }
-section.map { padding-bottom: 0; }
-#there { height: clamp(150px, 17vw, 240px); }
-.where { color: var(--dim); font-size: 14px; min-height: 1.5em; }
-.atlas { position: relative; height: min(76vh, 740px); margin-top: 18px; cursor: crosshair; touch-action: pan-y; }
-.atlas canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.atlas i { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border: 1.5px solid var(--sig); border-radius: 50%; pointer-events: none; }
-
-section.press { padding-bottom: 0; }
-.press .two { padding-bottom: 26px; }
-.press .write { --paper: #1b2be0; --ink: #fff; height: min(84vh, 780px); }
-.skins { display: flex; flex-wrap: wrap; gap: 9px; padding-block: 18px 22px; background: var(--case); border-bottom: 1px solid var(--lo); }
-
-.five { display: grid; grid-template-columns: repeat(6, 1fr); gap: 40px 28px; margin-top: 34px; }
-.five a { grid-column: span 2; text-decoration: none; font-size: 15px; color: var(--dim); }
-.five a:nth-child(-n+2) { grid-column: span 3; }
-.five img { width: 100%; aspect-ratio: 16/10; object-fit: cover; display: block; border: 1px solid var(--rule); }
-.five b { display: block; margin: 12px 0 1px; font-size: 18px; color: var(--text); }
-.five a:hover b { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
-
-.how { border-top: 1px solid var(--rule); }
-.steps { list-style: none; margin: 34px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 30px 28px; }
-.steps canvas { width: 100%; aspect-ratio: 4/3; display: block; border: 1px solid var(--rule); margin-bottom: 14px; }
-.steps li { font-size: 15px; color: var(--dim); }
-.steps b { display: block; font-size: 18px; color: var(--text); }
-.lim { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 28px; margin-top: 52px; font-size: 15px; }
-.lim ul { margin: 8px 0 0; padding: 0; list-style: none; color: var(--dim); }
-.lim li { padding-block: 9px; border-top: 1px solid var(--rule); }
-.end { height: min(66vh, 540px); border-top: 1px solid var(--rule); }
-@media (max-width: 1020px) { .steps { grid-template-columns: 1fr 1fr; } #hero { height: 52svh; } }
-@media (max-width: 680px) { .desk, .two, .same, .rig, .lim { grid-template-columns: minmax(0, 1fr); } .five a, .five a:nth-child(-n+2) { grid-column: 1 / -1; } .pad { max-width: 340px; } #guess { min-height: 300px; } .atlas { height: 440px; } .steps { gap: 24px 16px; } .under { flex-wrap: wrap; } .press .write { height: 66svh; } }
-</style>
+<title>WRITN — Generative type playground</title>
+<meta name="description" content="Type in twenty moving materials. Draw or photograph your own lettering and teach WRITN to write with it in your browser.">
+<meta property="og:title" content="WRITN — Generative type playground">
+<meta property="og:description" content="Letters made of flowers, chrome, ink and thread. Try all twenty or teach WRITN your hand.">
+<meta property="og:image" content="https://kuber.studio/WRITN/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg"><link rel="stylesheet" href="press.css">
+<script>
+if (/^#(\d{1,5}|map|poster|matter|how)$/.test(location.hash)) location.replace('lab.html'+location.search+location.hash);
+</script>
 </head>
 <body>
-<header class="bar wrap"><a class="mark" href="./" aria-label="WRITN, home"><canvas class="head" data-say="WRITN" data-in="Shrikhand" style="height:34px"></canvas></a>
-  <nav><a href="teach/">Teach</a><a href="#map">Map</a><a href="#poster">Poster</a><a href="#matter">Matter</a><a href="#how">How</a></nav>
-  <div class="go"><a href="https://github.com/Kuberwastaken/WRITN">GitHub</a><a class="btn full" href="teach/">Teach it something</a></div></header>
-
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h18m-8-8 8 8-8 8"/></symbol>
+  <symbol id="up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+  <symbol id="keys" viewBox="0 0 24 24"><rect x="1" y="4.5" width="22" height="15" rx="2"/><path d="M5 9h.1M9.6 9h.1M14.2 9h.1M19 9h.1M5 12h.1M9.6 12h.1M14.2 12h.1M19 12h.1M8 15.5h8"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4h4v16H6zM14 4h4v16h-4z"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M6 4 19 12 6 20Z" fill="currentColor"/></symbol>
+  <symbol id="shuffle" viewBox="0 0 24 24"><path d="M3 6h2c6 0 7 12 13 12h3m-4-4 4 4-4 4M3 18h2c2 0 3.6-1.4 5-3.4M14 9.4C15.4 7.4 16.6 6 18 6h3m-4-4 4 4-4 4"/></symbol>
+  <symbol id="tune" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.2"/><circle cx="15" cy="17" r="2.2"/></symbol>
+  <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+</svg>
+<header>
+  <a class="logo" href="./" aria-label="WRITN home"><img src="icon.svg" width="38" height="38" alt="">WRITN</a>
+  <nav id="links" aria-label="Main"><a href="#typefaces">Typefaces</a><a href="lab.html">Neural lab</a><a href="#about">About</a></nav>
+  <div class="links"><a class="github" href="https://github.com/Kuberwastaken/WRITN">GitHub <svg><use href="#up"/></svg></a>
+    <a class="button solid" href="teach/"><svg><use href="#plus"/></svg>Create typeface</a>
+    <button id="menu" aria-controls="links" aria-expanded="false" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M2 8h20M2 16h20"/></svg></button>
+  </div>
+</header>
 <main>
-<label class="write" id="hero"><span class="sr">Type here. The letters are made as you type.</span><canvas></canvas><textarea spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="120">writn</textarea><span class="load" role="status">Fetching the model…</span></label>
-<section class="desk wrap" aria-label="Controls for the word above">
-  <div><div class="lab"><span>Tune between letterings</span><b id="stop"></b></div><div class="glass" id="ruler" role="slider" tabindex="0" aria-label="Lettering" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0"><canvas></canvas></div></div>
-  <div><div class="lab"><span>A style is 64 numbers. Move one</span><b id="num"></b></div><div class="glass" id="nums"><canvas></canvas></div></div>
-  <div class="row2"><div id="knobs" role="group" aria-label="Bend the ink"></div><div class="keys"><output id="no" aria-live="polite"></output><button class="btn" id="points" aria-pressed="true">Points</button><button class="btn" id="lines" aria-pressed="true">Contours</button><button class="btn" id="play" aria-pressed="false">Scan</button><button class="btn" id="plain">Reset</button><button class="btn full" id="wild">Go wild</button></div></div>
-</section>
-
-<section class="s wrap two"><h1>Every font you’ve ever used is a box. This one writes.</h1>
-  <div><p>In the 1450s a letter became a block of metal so it was convenient to reuse. Almost six centuries later, every digital font still fakes that block and stamps it out the same way.</p><p>WRITN learns what makes a piece of lettering itself, then makes new letters in it as you type. Click the word above and type over it. Or pull one of its points: in a font that moves one corner of one letter, and here the model finds the style that would put it there and rewrites the whole word.</p></div></section>
-
-<section class="same wrap" aria-label="A font and WRITN, writing the same letter">
-  <div><h2 class="plain">A font has one, and repeats it</h2><div class="cells" id="cells" aria-hidden="true"></div></div>
-  <div><h2 class="plain">WRITN makes each one when you ask for it</h2><div class="write" id="many"><canvas role="img" aria-label="Eighteen versions of the same letter, no two alike"></canvas></div></div>
-  <div class="under"><input id="which" maxlength="1" value="e" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Letter"><span>Try another letter in both</span><output id="made"></output></div>
-</section>
-
-<section class="s teach"><div class="wrap"><div class="two"><div><h2 class="sr">Show it a letter</h2><canvas class="head" data-say="Show it a letter" data-in="Rye"></canvas></div>
-  <p>Draw the letter it asks for, as strange as you like. After one it has a guess at the style and writes the rest. Each letter you add corrects the guess. On the <a href="teach/">Teach page</a> you give it a sign, a poster, a font or a page of your own writing, and it trains on that in your browser.</p></div>
-  <div class="rig"><div><div class="glass pad" id="pad"><canvas width="720" height="720" aria-label="Drawing area"></canvas></div><div class="acts"><button class="btn full" id="ok" disabled>That’s my a</button><button class="btn" id="wipe">Wipe</button><button class="btn" id="over">Start over</button></div></div>
-  <label class="write" id="guess"><span class="sr">Type in the style you are showing it</span><canvas></canvas><textarea spellcheck="false" autocapitalize="off" maxlength="160"></textarea></label></div></div></section>
-
-<section class="s map" id="map"><div class="wrap two"><div><h2 class="sr">Everything between</h2><canvas class="head" data-say="Everything between" data-in="Abril Fatface"></canvas><p style="margin-top:14px">Each mark is a lettering the model has read, written by the model, with similar ones together. The space between them isn’t empty. Move through it and the word is written in whatever would live there.</p></div>
-  <div><label class="write" id="there"><span class="sr">Type a word to carry across the map</span><canvas></canvas><textarea spellcheck="false" autocapitalize="off" maxlength="60">Nobody drew this</textarea></label><p class="where" id="where" role="status"></p></div></div>
-  <div class="atlas" id="atlas"><canvas aria-label="Map of letterings"></canvas><i hidden></i></div></section>
-
-<section class="s press" id="poster"><div class="wrap two"><div><h2 class="sr">Take the line away</h2><canvas class="head" data-say="Take the line away" data-in="Bebas Neue"></canvas></div><p>A letter that isn’t a box can be any size its neighbours allow. Move across the poster, or click it and type your own. Each word is a row.</p></div>
-  <label class="write"><span class="sr">Type words for the poster</span><canvas></canvas><textarea spellcheck="false" autocapitalize="off" maxlength="60">Letters need ROOM</textarea></label><div class="wrap skins" role="group" aria-label="Lettering of the poster"></div></section>
-
-<section class="s wrap" id="matter"><div class="two"><div><h2 class="sr">What is a letter made of?</h2><canvas class="head" data-say="Made of what?" data-in="Chango"></canvas></div><p>Style is half of it. These five take any lettering, including one you taught, and give it a substance. All of them are for typing on.</p></div>
-  <div class="five">
-    <a href="matter/melt/"><img src="matter/melt/shot.webp" alt="Melt: the word LOUD in swollen blue, with icy and melting words under it" loading="lazy"><b>Melt</b>A letter is a field. Neighbours fuse, and the matter follows what you say.</a>
-    <a href="matter/heap/"><img src="matter/heap/shot.webp" alt="Heap: fat letters piled on a yellow page" loading="lazy"><b>Heap</b>A letter is a body. They fall, lean, squash and fill the page.</a>
-    <a href="matter/ductus/"><img src="matter/ductus/shot.webp" alt="Ductus: lines written by a simulated pen" loading="lazy"><b>Ductus</b>A letter is a movement. A pen performs each one.</a>
-    <a href="matter/mycel/"><img src="matter/mycel/shot.webp" alt="Mycel: words growing leaves and roots" loading="lazy"><b>Mycel</b>A letter is alive. It grows toward its neighbours.</a>
-    <a href="matter/murmur/"><img src="matter/murmur/shot.webp" alt="Murmur: large letters made of flocks of small ones" loading="lazy"><b>Murmur</b>A letter is a crowd of the passage’s own words.</a>
-  </div></section>
-
-<section class="s how" id="how"><div class="wrap"><h2 class="sr">How it works</h2><canvas class="head" data-say="How it works" data-in="Space Mono"></canvas>
-  <ol class="steps"><li><canvas data-step="read" aria-hidden="true"></canvas><b>Read</b>A small network looks at each letter it is shown and votes for a style, 64 numbers. The votes are pooled.</li><li><canvas data-step="write" aria-hidden="true"></canvas><b>Write</b>A second network takes the style and a character and makes a map of how far every point is from ink. Every keypress gets a slightly different style.</li><li><canvas data-step="set" aria-hidden="true"></canvas><b>Set</b>Each letter is fitted against the shape beside it, with the spacing measured from whatever you showed it.</li><li><canvas data-step="fuse" aria-hidden="true"></canvas><b>Fuse</b>The maps are added into one before anything is drawn, so letters can touch and join.</li></ol>
-  <div class="lim"><div><h3 class="plain">The numbers</h3><ul id="facts"></ul></div><div><h3 class="plain">What it can’t do yet</h3><ul><li>Write beyond Latin letters, figures and common punctuation.</li><li>Learn hollow, striped or textured lettering. It learns the shape, and the knobs do the rest.</li><li>Keep very fine ornament, which comes out simplified.</li><li>Colour.</li></ul></div></div></div></section>
-
-<label class="write end"><span class="sr">Type anything</span><canvas></canvas><textarea id="endt" spellcheck="false" autocapitalize="off" maxlength="200"></textarea></label>
+  <h1 class="sr">WRITN generative type playground</h1>
+  <section id="stage" aria-label="Type playground">
+    <div class="proof">
+      <i></i><i></i><i></i><i></i>
+      <canvas id="art" role="img" aria-label="WRITN in Helix"></canvas>
+      <label for="words" class="sr">Your lettering</label>
+      <textarea id="words" maxlength="180" spellcheck="false" autocomplete="off" autocapitalize="off" rows="1">WRITN</textarea>
+      <div id="pins" hidden></div>
+      <div id="notice" role="status" hidden></div>
+    </div>
+    <div class="controls">
+      <div class="name">
+        <button id="prev" class="square" title="Previous typeface" aria-label="Previous typeface"><svg class="back"><use href="#arrow"/></svg></button>
+        <button id="next" class="square" title="Next typeface" aria-label="Next typeface"><svg><use href="#arrow"/></svg></button>
+        <h2 id="face" aria-live="polite">Helix</h2><span id="count"></span>
+      </div>
+      <button id="edit"><svg><use href="#keys"/></svg><span>Type anything</span></button>
+      <div class="actions">
+        <button id="motion" aria-label="Pause motion" title="Pause motion"><svg><use href="#pause"/></svg></button>
+        <button id="roll" aria-label="Shuffle the strokes" title="Shuffle the strokes"><svg><use href="#shuffle"/></svg></button>
+        <button id="adjust" aria-label="Adjust" aria-expanded="false" aria-controls="settings"><svg><use href="#tune"/></svg><span>Adjust</span></button>
+        <button id="export" class="square" aria-label="Export"><svg><use href="#download"/></svg><span>Export</span></button>
+      </div>
+    </div>
+    <div id="settings" hidden>
+      <label>Weight <output></output><input id="weight" type="range" min="50" max="170" value="100"></label>
+      <label>Variation <output></output><input id="variation" type="range" min="0" max="250" value="100"></label>
+      <label>Spacing <output></output><input id="spread" type="range" min="-18" max="42" value="0"></label>
+      <button id="pull" aria-pressed="false" class="square">Pull anchors</button>
+      <button id="reset" class="square">Reset</button>
+    </div>
+  </section>
+  <section id="typefaces" aria-label="Typeface collection">
+    <div class="index-heading"><h2>Typefaces <sup id="total"></sup></h2>
+      <div class="pages"><button id="earlier" aria-label="Previous specimens"><svg class="back"><use href="#arrow"/></svg></button>
+        <span id="range"></span><button id="later" aria-label="Next specimens"><svg><use href="#arrow"/></svg></button></div>
+    </div>
+    <div id="rail"></div>
+    <div id="personal" hidden><label>Use your lettering<select id="source"><option value="">Original strokes</option></select></label><a href="teach/#library">Manage typefaces <svg><use href="#up"/></svg></a></div>
+  </section>
+  <section id="about">
+    <h2>A typeface that<br><em>writes back.</em></h2>
+    <div><p>Type the same letter five times. Each one bends a little differently around its neighbours. Move your cursor through the word and watch the strokes give way.</p>
+    <p>Give WRITN a sketch, a photograph of a sign, or a page of your handwriting. It learns from the letters you show it and invents the ones you left out. Training stays in your browser.</p>
+    <a class="button solid" href="teach/">Teach WRITN <svg><use href="#up"/></svg></a>
+    <a class="button" href="spec.html">Technical specification <svg><use href="#arrow"/></svg></a></div>
+  </section>
+  <section id="experiments">
+    <div class="index-heading"><h2>Experiments</h2><a href="lab.html">Open the neural lab <svg><use href="#up"/></svg></a></div>
+    <div class="prints">
+      <a href="matter/melt/"><img loading="lazy" src="matter/melt/shot.webp" alt="">Melt</a>
+      <a href="matter/heap/"><img loading="lazy" src="matter/heap/shot.webp" alt="">Heap</a>
+      <a href="matter/ductus/"><img loading="lazy" src="matter/ductus/shot.webp" alt="">Ductus</a>
+      <a href="matter/mycel/"><img loading="lazy" src="matter/mycel/shot.webp" alt="">Mycel</a>
+      <a href="matter/murmur/"><img loading="lazy" src="matter/murmur/shot.webp" alt="">Murmur</a>
+    </div>
+  </section>
 </main>
-<footer class="wrap"><span>Made by <a href="https://kuber.studio">Kuber Mehta</a>. The small text is Arial, for comparison.</span><nav><a href="teach/">Teach</a><a href="https://github.com/Kuberwastaken/WRITN">GitHub</a><a href="llms.txt">For machines</a><a href="credits.html">Credits and licences</a></nav></footer>
-
-<script src="vendor/tf.min.js"></script><script src="matter/shared/writn-core.js"></script><script src="js/model.js"></script><script src="js/page.js"></script><script src="js/read.js"></script><script src="js/app.js" data-root=""></script><script src="js/knobs.js"></script><script src="js/points.js"></script><script src="js/poster.js"></script><script src="js/home.js"></script>
+<footer><span>WRITN by <a href="https://kuber.studio">Kuber Mehta</a></span>
+<nav><a href="spec.html">Specification</a><a href="credits.html">Credits</a><a href="https://github.com/Kuberwastaken/WRITN">GitHub ↗</a></nav></footer>
+<dialog id="save">
+  <form method="dialog"><h2>Export lettering</h2><button aria-label="Close"><svg><use href="#close"/></svg></button></form>
+  <canvas id="preview"></canvas>
+  <label><input type="checkbox" id="clear"> Transparent background</label>
+  <button class="button solid" id="png">Download PNG <svg><use href="#download"/></svg></button>
+  <button class="button square" id="copy">Copy editable link</button>
+  <p id="feedback" role="status"></p>
+</dialog>
+<script src="js/spines.js"></script><script src="js/atelier.js"></script><script src="js/loom.js"></script>
+<script src="js/library.js"></script><script src="js/learned-spines.js"></script><script src="js/press.js"></script>
 </body>
 </html>

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WRITN — Technical specification</title>
+<meta name="description" content="How WRITN turns training examples, stroke paths, context and motion into lettering.">
+<link rel="icon" href="icon.svg"><link rel="stylesheet" href="press.css">
+<style>
+main{padding:0 var(--inset);max-width:1560px;margin:auto}
+h1{margin:6vw 0 32px;font-size:clamp(50px,7.6vw,118px);font-weight:500;letter-spacing:-.07em;line-height:.98}
+.lead{font-size:clamp(20px,2vw,28px);line-height:1.3;max-width:52ch;margin-bottom:52px;letter-spacing:-.024em}
+article{border-top:1px solid var(--rule);display:grid;grid-template-columns:1fr 2fr;gap:20px 4vw;padding:48px 0}
+article h2{font-size:clamp(26px,2.65vw,42px);font-weight:500;line-height:1.1;letter-spacing:-.045em}
+article div{min-width:0}
+article p,article ul{font-size:clamp(17px,1.35vw,21px);line-height:1.5;letter-spacing:-.012em;max-width:66ch}
+p+p,ul+p,pre+p{margin-top:1em}
+article p a,.lead a{display:inline;text-decoration:underline;text-underline-offset:3px}
+code,pre{font:90%/1.6 var(--mono)}
+pre{background:#eae8e1;overflow:auto;padding:20px}
+figure{margin:0 0 48px}
+figure canvas{width:100%;display:block;aspect-ratio:4.8;border-block:1px solid var(--rule)}
+figcaption{display:flex;align-items:center;gap:16px;padding-top:12px}
+figcaption input[type=range]{width:min(30vw,320px);margin:0;accent-color:var(--red)}
+figcaption button{margin-left:auto;border-bottom:1px solid currentColor}
+@media(max-width:740px){article{grid-template-columns:1fr;padding:32px 0}h1{margin-top:40px}.lead{margin-bottom:32px}figcaption{flex-wrap:wrap;font-size:14px}figure canvas{aspect-ratio:3}figcaption button{margin-left:0}header .button{display:none}}
+</style>
+</head>
+<body>
+<header><a class="logo" href="./"><img src="icon.svg" width="38" height="38" alt="">WRITN</a><nav><a href="./">Playground</a><a href="lab.html">Neural lab</a></nav><a class="button solid" href="teach/">Create typeface</a></header>
+<main>
+<h1>How a word<br><em>finds its shape.</em></h1>
+<p class="lead">Technical specification for WRITN’s two drawing systems. One follows pen movements, the other predicts ink. They meet when you bring a learned hand into the <a href="./">playground</a>.</p>
+<figure>
+  <canvas id="example" aria-label="Five lowercase e’s drawn from a shared path with changing variation"></canvas>
+  <figcaption><label for="vary">Variation</label><input type="range" min="0" max="250" value="132" id="vary"><output id="amount" for="vary"></output><button id="tool">Change pen</button></figcaption>
+</figure>
+<article><h2>01 / What stays fixed</h2><div>
+<p>The passage remains editable text. The playground uses 94 hand-drawn centreline paths for printable ASCII, plus space and line breaks. Each path is a sequence of pen lifts, lines and Bézier curves. The cap line sits at 0 and the baseline at 100, with y increasing down the page. Width measures the travel of the pen. A path contains no finished outline or advance.</p>
+<p>The paths carry a prior about what makes an R readable. Helix takes wider turns on five capitals. The neural model also has a prior. It trained on lettering from existing type families, listed in the <a href="credits.html">credits</a>. The independence here is in the drawing and spacing process. A browser can draw the playground without installing a typeface, consulting a system font for the specimen or downloading the neural network.</p>
+<p>The interface still uses ordinary text. Neither drawing system installs a keyboard, handles complex script shaping or produces a TTF. The playground accepts 180 characters, normalises smart punctuation and substitutes a question mark for unsupported characters.</p>
+</div></article>
+<article><h2>02 / Fitting a line</h2><div>
+<p>Each occurrence receives a seeded phase, slope, width, pressure, height and baseline offset. A wide following character and a narrow preceding one bias the pen rightward. Exclamation marks increase pressure and height across the word. A trailing ellipsis relaxes them. At zero variation the random geometry is suppressed. Some pens still vary their marks.</p>
+<p>The compositor samples both edges of the pen paths in five-unit horizontal bands. For each band it compares the incoming left edge against the accumulated right edge of the line and eight bands on either side. It discounts each additional band by 2.6 units. This lets a curve tuck under a crossbar while a previous overhang can still push the next letter away.</p>
+<p>The pair clearance includes pen diameter, pressure and the spacing dial. The line wraps by estimated word width with a hard break for long tokens. The same passage will reflow on a smaller canvas. The setting is optical and allows collisions, especially at high weight and negative spacing.</p>
+</div></article>
+<article><h2>03 / Moving the ink</h2><div>
+<p>A shared wave displaces each point in page space. A pointer adds a short-range repulsion. In <strong>Adjust → Pull anchors</strong>, six handles steer regions of the page. Drag a handle or use its arrow keys. Double-click to release it. The displacement uses normalised proof coordinates and a smooth falloff.</p>
+<pre>d² = (3.8 Δx)² + (2.35 Δy)²
+pull = handle offset × max(0, 1 − d²)²</pre>
+<p>Offsets accumulate at the original point. The renderer then deposits ink along the displaced paths. Helix projects tilted discs along the tangent. Lace draws a thread between close pen lifts in consecutive letters. Ripple paints each contour across the entire passage before moving inward. These choices change how a crossing works.</p>
+<p>The Neural lab’s points have a different role. A drag asks the decoder to put the zero contour at a target. Gradients move the shared style vector, affecting letters elsewhere in the text. <a href="lab.html">Try pulling a point in the lab</a>.</p>
+</div></article>
+<article><h2>04 / Teaching a hand</h2><div>
+<p><a href="teach/">Teach</a> takes a drawing, a transcribed picture or a local font file. A reader matches the transcript to the ink. You can exclude a bad cut before training. The model knows 80 Latin letters, digits and punctuation marks. Training uses up to 160 samples.</p>
+<p>A style starts with 64 numbers per sample. Confidence and character frequency weight the pooled estimate. The training routine selects a representative example for each character, updates four style vectors and the decoder modulation weights for 30 steps, then fits a regularised linear correction to the remaining errors on observed letters.</p>
+<p>The correction maps 128 features to 4,096 distance samples. Skipping it on unseen letters protects the first stage’s predictions. After six extra observations of repeated characters, the neural writer can learn which style dimensions change together. The <a href="https://github.com/Kuberwastaken/WRITN/blob/main/docs/neural.md">model notes</a> give the equations and a reproducible comparison.</p>
+<p>In one Chrome test with Georgia, Segoe Script and Impact, mean ink overlap on 22 supplied characters per face rose from 87.4% to 92.7%. The 40 withheld letters and digits averaged 59.7% in both runs. The model can still miss fine features, especially in connected scripts.</p>
+</div></article>
+<article><h2>05 / Two renderers</h2><div>
+<p>The neural decoder emits a 64 × 64 field, row major, covering x from −0.3 to 1.2 em and y from −1 to 0.5 em. A positive value means ink. One unit represents 0.2 em. The WebGL2 writer fits neighbours from the occupied rows, then merges the fields with a smooth maximum. A shared field permits a contour to enclose several letters.</p>
+<p>To bring a personal typeface into the playground, WRITN decodes its central style with the saved shape axes, samples each field on a 192 × 192 grid and traces the medial lines. Small outward offsets can reconnect broken strokes. The median cap height and stroke radii set the scale and pressure. The resulting paths replace the default paths where available. This conversion can simplify serifs or join small gaps. The selected pen supplies its own surface and motion.</p>
+</div></article>
+<article><h2>06 / Files and privacy</h2><div>
+<p>A <code>.writn</code> file is version 1 JSON. The checkpoint number must match. It stores four style vectors, decoder differences, a name and optional rhythm, spread, variation basis, detail layer and preview controls. Weight differences and detail coefficients use base64 little-endian binary16. Legacy <code>own</code> branches still load. Imported styles with a different checkpoint require their original model.</p>
+<p>The browser keeps the library in IndexedDB. Your training examples stay local. A model can reconstruct recognisable handwriting, so share it carefully. Export a backup before clearing site data. Matter experiments receive a separate local cache of generated fields.</p>
+<p>A PNG captures one frame at up to 3,200 pixels on its longer side. An editable link includes your text, pen, random seed, dials and anchor offsets in the URL. Anyone with that URL can read the text. Motion, canvas dimensions and temporary pointer position are omitted. Personal styles use local identifiers and disable link export.</p>
+</div></article>
+<article><h2>07 / Drawing a specimen</h2><div>
+<p>Load <code>js/spines.js</code>, <code>js/atelier.js</code> and <code>js/loom.js</code> in order. A regular canvas is enough. Rebuild the plan after edits and draw it again at another time to animate.</p>
+<pre>const { faces, plan, paint } = WritnLoom
+const canvas = document.querySelector('canvas')
+const id = faces.findIndex(f => f.name === 'Bloom')
+const proof = plan('Rose', id, {
+  seed: 42, weight: 1, variation: 1.2, spread: 2
+}, canvas.width / canvas.height)
+paint(canvas, proof, 0)</pre>
+<p>For a new material, add a pen in <a href="https://github.com/Kuberwastaken/WRITN/blob/main/site/js/atelier.js">atelier.js</a>. Each draw call receives a 2D context, one sampled line, radius, phase, time and a seeded random function. Preserve canvas state and test punctuation, repeated letters, long words and transparent export.</p>
+</div></article>
+</main>
+<footer><a href="./">← Playground</a><nav><a href="teach/">Teach</a><a href="credits.html">Credits</a><a href="https://github.com/Kuberwastaken/WRITN">GitHub ↗</a></nav></footer>
+<script src="js/spines.js"></script><script src="js/atelier.js"></script><script src="js/loom.js"></script>
+<script>
+  const cv=document.querySelector('#example'), slider=document.querySelector('#vary'), tool=document.querySelector('#tool');
+  let pos=0;
+  function proof(){
+    const id=[0,10,1,12,8,17,3,15][pos];
+    cv.width=cv.clientWidth*2;cv.height=cv.clientHeight*2;
+    document.querySelector('#amount').value=slider.value+'%';
+    tool.textContent=WritnLoom.faces[id].name+' · Change pen →';
+    const p=WritnLoom.plan('eeeee',id,{variation:slider.value/100,seed:17},cv.width/cv.height);
+    WritnLoom.paint(cv,p,0);
+  }
+  slider.oninput=proof;tool.onclick=()=>{pos=(pos+1)%8;proof()};new ResizeObserver(proof).observe(cv);proof();
+</script>
+</body>
+</html>

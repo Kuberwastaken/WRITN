@@ -1,1 +1,1 @@
-{ "name": "writn-tools", "private": true, "type": "commonjs", "scripts": { "test": "node test.js" }, "dependencies": { "puppeteer-core": "^23.11.1" } }
+{ "name": "writn-tools", "private": true, "type": "commonjs", "scripts": { "test": "node test.js && node press.js && node teach-library.js && node spines.js" }, "dependencies": { "puppeteer-core": "^23.11.1" } }

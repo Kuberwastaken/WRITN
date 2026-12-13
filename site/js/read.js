@@ -131,7 +131,18 @@ async function image(model, img, text, o) {
 /* Letters of an installed or dropped font, as samples. */
 function font(model, family, chars) {
   const cv = document.createElement('canvas'); cv.width = cv.height = G; const cx = cv.getContext('2d', { willReadFrequently: true }), face = /^[a-z-]+$/.test(family) ? family : JSON.stringify(family); cx.font = `200px ${face}`; const cap = cx.measureText('H').actualBoundingBoxAscent || 140, px = 200 * 0.7 * PX / cap, out = [];
-  for (const ch of chars || 'aegnorstdhybkSRHEAGM25') { if (!model.has(ch)) continue; cx.clearRect(0, 0, G, G); cx.font = `${px}px ${face}`; cx.fillText(ch, -M.X0 * PX, -M.Y0 * PX); const d = cx.getImageData(0, 0, G, G).data, m = new Float32Array(G * G); let n = 0; for (let i = 0; i < m.length; i++) { m[i] = d[i * 4 + 3] / 255; n += m[i]; } if (n > 12) out.push({ ch, field: fieldOf(m), sure: 1 }); }
+  for (const ch of chars || 'aegnorstdhybkSRHEAGM25') { if (!model.has(ch)) continue;
+    // Ask two different fallback families. A character supplied by the
+    // imported face has the same metrics with either fallback.
+    if (/^given\d+$/.test(family)) {
+      const metrics = fallback => {
+        cx.font = px + 'px ' + face + ', ' + fallback;
+        const m = cx.measureText(ch);
+        return [m.width, m.actualBoundingBoxLeft, m.actualBoundingBoxRight, m.actualBoundingBoxAscent].join(',');
+      };
+      if (metrics('serif') !== metrics('monospace')) continue;
+    }
+    cx.clearRect(0, 0, G, G); cx.font = `${px}px ${face}`; cx.fillText(ch, -M.X0 * PX, -M.Y0 * PX); const d = cx.getImageData(0, 0, G, G).data, m = new Float32Array(G * G); let n = 0; for (let i = 0; i < m.length; i++) { m[i] = d[i * 4 + 3] / 255; n += m[i]; } if (n > 12) out.push({ ch, field: fieldOf(m), sure: 1 }); }
   return out;
 }
 /* How much this writer varies: the difference between votes for the same letter written twice. */

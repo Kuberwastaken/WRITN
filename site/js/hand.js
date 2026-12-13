@@ -1,7 +1,7 @@
 /* A taught hand as a file (.writn), and as something the Matter pages can pick up.
    .writn is JSON: { writn: 1, name, model: <training step it belongs to>, zs: 4 styles, rhythm, spread,
                      delta: { layer: { f16: base64 } },
-                     own: { chars, zs, delta } for the letters the writer showed }
+                     detail: { chars, f16 } or legacy own: { chars, zs, delta } }
    It holds no letters. The model writes those. */
 (function () {
 'use strict';
@@ -18,22 +18,56 @@ const packPart = async (model, part) => {
   const d = {}; for (const k in part.delta || {}) { const t = tf.sub(part.delta[k], model.w[k]), a = await t.data(); t.dispose(); d[k] = { f16: b64(new Uint8Array(Uint16Array.from(a, to16).buffer)) }; }
   return { zs: part.zs.map(z => Array.from(z, v => +v.toFixed(5))), delta: d };
 };
-H.pack = async (model, hand) => JSON.stringify(Object.assign({ writn: 1, name: hand.name, model: model.info.steps, rhythm: hand.rhythm, spread: hand.spread ? Array.from(hand.spread, v => +v.toFixed(5)) : null }, await packPart(model, hand), hand.own ? { own: Object.assign({ chars: hand.own.chars }, await packPart(model, hand.own)) } : {}));
+H.pack = async function (model, hand) {
+  const j = Object.assign({ writn: 1, name: hand.name, model: model.info.steps, rhythm: hand.rhythm,
+    spread: hand.spread ? Array.from(hand.spread, v => +v.toFixed(5)) : null }, await packPart(model, hand));
+  if (hand.own) j.own = Object.assign({ chars: hand.own.chars }, await packPart(model, hand.own));
+  if (hand.basis) j.basis = hand.basis.map(row => Array.from(row, v => +v.toFixed(5)));
+  if (hand.detail) {
+    const a = await hand.detail.weights.data();
+    j.detail = { chars: hand.detail.chars, f16: b64(new Uint8Array(Uint16Array.from(a, to16).buffer)) };
+  }
+  return JSON.stringify(j);
+};
+function unpack(s, size) {
+  if (typeof s !== 'string' || s.length !== 4 * Math.ceil(2 * size / 3)) throw Error('Invalid weight count.');
+  const data = new Uint16Array(un64(s).buffer);
+  if (data.length !== size || data.some(h => (h & 0x7c00) === 0x7c00)) throw Error('Invalid weights.');
+  return Float32Array.from(data, from16);
+}
 const openPart = (model, j) => {
-  const Z = window.WritnModel.Z; if (!Array.isArray(j.zs) || j.zs.length !== 4 || j.zs.some(z => !Array.isArray(z) || z.length !== Z || z.some(v => !Number.isFinite(v)))) throw new Error('That isn’t a WRITN style.'); const delta = {};
-  for (const k in j.delta || {}) { if (!model.w[k] || !k.startsWith('D.')) continue; const a = Float32Array.from(new Uint16Array(un64(j.delta[k].f16).buffer), from16); delta[k] = tf.tidy(() => tf.keep(tf.add(model.w[k], tf.tensor(a, model.w[k].shape)))); }
+  const Z = window.WritnModel.Z;
+  if (!Array.isArray(j.zs) || j.zs.length !== 4 || j.zs.some(z => !Array.isArray(z) || z.length !== Z || z.some(v => !Number.isFinite(v) || Math.abs(v) > 1e4))) throw Error('That isn’t a WRITN style.');
+  const delta = {};
+  for (const k in j.delta || {}) {
+    if (!model.w[k] || !k.startsWith('D.')) throw Error('Unknown decoder layer.');
+    const a = unpack(j.delta[k].f16, model.w[k].size);
+    delta[k] = tf.add(model.w[k], tf.tensor(a, model.w[k].shape));
+  }
   return { zs: j.zs.map(z => Float32Array.from(z)), delta: Object.keys(delta).length ? delta : null };
 };
 H.open = function (model, text) {
-  const j = JSON.parse(text), Z = window.WritnModel.Z, num = (v, d) => Number.isFinite(v) ? v : d;
-  if (!j || j.writn !== 1) throw new Error('That isn’t a WRITN style.');
-  if (j.model !== model.info.steps) throw new Error('That style was taught to a different version of the model.');
-  const main = openPart(model, j), own = j.own ? Object.assign(openPart(model, j.own), { chars: String(j.own.chars || '') }) : null;
+  const j = JSON.parse(text), { Z, FEATURES, N } = window.WritnModel, num = (v, d) => Number.isFinite(v) ? v : d;
+  if (!j || j.writn !== 1) throw Error('That isn’t a WRITN style.');
+  if (j.model !== model.info.steps) throw Error('That style was taught to a different version of the model.');
   const r = j.rhythm;
-  return new window.WritnHand(main.zs, {
-    name: String(j.name || 'A hand').slice(0, 40), delta: main.delta, own,
-    spread: Array.isArray(j.spread) && j.spread.length === Z ? Float32Array.from(j.spread) : null,
-    rhythm: r ? { gap: num(r.gap, 0.07), space: num(r.space, 0.34), drift: num(r.drift, 0.012), lean: num(r.lean, 0.012), scale: num(r.scale, 0.014) } : null
+  return tf.tidy(() => {
+    const main = openPart(model, j), own = j.own ? Object.assign(openPart(model, j.own), { chars: String(j.own.chars || '') }) : null;
+    const hand = new window.WritnHand(main.zs, {
+      name: String(j.name || 'A hand').slice(0, 40), delta: main.delta, own,
+      spread: Array.isArray(j.spread) && j.spread.length === Z && j.spread.every(v => Number.isFinite(v) && v >= 0) ? Float32Array.from(j.spread) : null,
+      rhythm: r ? { gap: num(r.gap, 0.07), space: num(r.space, 0.34), drift: num(r.drift, 0.012), lean: num(r.lean, 0.012), scale: num(r.scale, 0.014) } : null
+    });
+    if (j.detail) {
+      const chars = j.detail.chars;
+      if (own || typeof chars !== 'string' || !chars || chars.length > model.chars.length || [...chars].some(ch => !model.has(ch))) throw Error('Invalid detail layer.');
+      hand.detail = { chars, weights: tf.tensor2d(unpack(j.detail.f16, FEATURES * N * N), [FEATURES, N * N]) };
+    }
+    if (j.basis) {
+      if (!Array.isArray(j.basis) || j.basis.length > 160 || j.basis.some(row => !Array.isArray(row) || row.length !== Z || row.some(v => !Number.isFinite(v) || Math.abs(v) > 1))) throw Error('Invalid variation.');
+      hand.basis = j.basis.map(row => Float32Array.from(row));
+    }
+    return hand;
   });
 };
 /* Two versions of every letter, kept in this browser for the Matter pages (LearnedSource in writn-core.js). */

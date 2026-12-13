@@ -150,8 +150,19 @@ class Writer {
   styleFor(l, base) {
     const ax = this.model.info.axes, add = new Float32Array(M.Z); for (const k in this.axes) if (ax[k] && this.axes[k]) for (let i = 0; i < M.Z; i++) add[i] += ax[k].v[i] * this.axes[k];
     if (this.o.context && l.mood) for (const k in l.mood) if (ax[k]) for (let i = 0; i < M.Z; i++) add[i] += ax[k].v[i] * l.mood[k];
-    const sd = this.model.info.sd, sp = this.hand.spread, v = this.o.vary;
-    return base.map((z, lv) => z.map((x, i) => x + add[i] + l.eps[i] * v * (sp ? Math.min(0.12, sp[i] * 0.5) : sd[i] * 0.11) * (lv < 2 ? 1 : 1.25)));
+    const sd = this.model.info.sd, sp = this.hand.spread, v = this.o.vary, basis = this.hand.basis;
+    // Keep each draw stable across edits and slider changes. Combine independent
+    // noise with the correlations measured from the writer's repeated strokes.
+    if (basis && (l.basis !== basis || l.draw !== l.eps)) {
+      const offset = l.eps.map(x => x * 0.8);
+      for (const d of basis) {
+        const r = 0.6 * gauss();
+        for (let i = 0; i < M.Z; i++) offset[i] += r * d[i];
+      }
+      l.basis = basis; l.draw = l.eps; l.offset = offset;
+    }
+    const noise = basis ? l.offset : l.eps;
+    return base.map((z, lv) => z.map((x, i) => x + add[i] + noise[i] * v * (sp ? clamp(sp[i] * 0.5, sd[i] * 0.025, 0.12) : sd[i] * 0.11) * (lv < 2 ? 1 : 1.25)));
   }
   /* What the words are doing to the letters. */
   moods() {
