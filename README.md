@@ -6,6 +6,12 @@ What if you could type with a shop sign, a handwritten note, or the current of a
 
 **[Open the studio](https://kuber.studio/WRITN/)** · [Writer](https://kuber.studio/WRITN/writer.html) · [Teach](https://kuber.studio/WRITN/teach/) · [Neural lab](https://kuber.studio/WRITN/lab.html) · [Materials](https://kuber.studio/WRITN/materials.html) · [About](https://kuber.studio/WRITN/about.html)
 
+## [Axon](https://kuber.studio/WRITN/?piece=axon)
+
+Kuber’s notebook alphabet follows the edges of a cube. The front and back corners line up in the reading view. Drag to see where the strokes go in depth. Try **WRITN**, adjust the weight and save the projection as SVG or PNG. Lowercase shares the 26 capital forms. All ten digits have their own routes.
+
+[Alphabet sheet](docs/axon.png) · [Thin graphite](https://kuber.studio/WRITN/?piece=axon&weight=5&finish=graphite&text=WRITN) · [Axon with other pens](https://kuber.studio/WRITN/materials.html?face=Carbon&strokes=axon&text=AXON)
+
 ## Four pairs of found objects
 
 Type over the artwork, move across it or drop a picture on the canvas. Change the second image under **Behind the marks**. A personal typeface saved in this browser can supply the strokes.
@@ -72,7 +78,8 @@ npm ci
 npm test
 node neural-bench.js        # optional Windows font benchmark
 node structure-fit.js       # separate synthetic retrieval check
-node studio.js --build      # regenerate the four live plates
+node studio.js --build      # regenerate the four image studies
+node axon.js --build        # render the Axon plate and alphabet specimen
 node cover.js               # generate the social preview
 node studies.js             # refit the ten one-word references
 ~~~

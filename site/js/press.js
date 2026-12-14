@@ -204,10 +204,10 @@ async function useHand(key){
   const ticket=++generation;
   notice(key?'Tracing your lettering…':'',0);
   try{
-    const paths=key?await WritnLearned(key):{};
+    const paths=key==='axon'?WritnAxon.strokes():key?await WritnLearned(key):{};
     if(ticket!==generation)return;
     hand=key;custom=paths;
-    notice(key?'Your strokes are ready. Try any material.':'');
+    notice(key&&key!=='axon'?'Your strokes are ready. Try any material.':'');
     rebuild();
   }catch(e){
     if(ticket!==generation)return;
@@ -215,9 +215,10 @@ async function useHand(key){
   }
 }
 source.onchange=()=>useHand(source.value);
+if(params.get('strokes')==='axon'){source.value='axon';useHand('axon');}
 WritnLibrary.list().then(list=>{
   for(const row of list)source.add(new Option(row.name,row.id));
-  $('#personal').hidden=!list.length;
+
   if(params.has('hand')){
     source.value=params.get('hand');
     if(source.value)useHand(source.value);
@@ -235,8 +236,8 @@ function renderPreview(){
 $('#export').onclick=()=>{
   if(!layout.paths.length)return notice('Type something first.');
   capture=time;
-  $('#feedback').textContent=hand?'Your saved lettering is private to this browser. Share the PNG or export a .writn file in Teach.':'';
-  $('#copy').hidden=!!hand;
+  $('#feedback').textContent=hand&&hand!=='axon'?'Your saved lettering is private to this browser. Share the PNG or export a .writn file in Teach.':'';
+  $('#copy').hidden=!!hand&&hand!=='axon';
   renderPreview();dialog.showModal();
 };
 dialog.onclose=wake;
@@ -257,6 +258,7 @@ $('#png').onclick=()=>{
 $('#copy').onclick=async()=>{
   const url=new URL(location.href);
   url.hash='';url.search=new URLSearchParams({face:faces[id].name,text:words.value,seed});
+  if(hand==='axon')url.searchParams.set('strokes','axon');
   if(pins.some(p=>p[2]||p[3]))url.searchParams.set('pull',pins.flatMap(p=>p.slice(2).map(v=>Math.round(1000*v))).join(','));
   for(const s of sliders)url.searchParams.set(s.id,s.value);
   try{await navigator.clipboard.writeText(url.href);$('#feedback').textContent='Editable link copied.';}

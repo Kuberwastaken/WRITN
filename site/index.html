@@ -32,7 +32,7 @@ else if(location.hash==='#about')location.replace('about.html');
     <div class="previous">
       <button id="prev" aria-label="Previous study"><svg viewBox="0 0 24 24"><path d="M21 12H3l8-8m-8 8 8 8"/></svg></button>
       <button id="next" aria-label="Next study"><svg viewBox="0 0 24 24"><path d="M3 12h18l-8-8m8 8-8 8"/></svg></button>
-      <span id="counter">01 / 04</span><button id="typeNow">Type anything</button>
+      <span id="counter">01 / 05</span><button id="typeNow">Type anything</button>
     </div>
     <h1 id="title">Mango season</h1>
     <div class="actions"><button id="shuffle" title="Recompose this study" aria-label="Recompose"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button>
@@ -41,8 +41,25 @@ else if(location.hash==='#about')location.replace('about.html');
     </div>
   </div>
 </section>
+<section id="axon" hidden aria-label="Axon drawing controls">
+  <div class="axon-tools">
+    <label>Turn <output for="yaw"></output><input type="range" id="yaw" min="-36" max="36" value="0"></label>
+    <label>Tilt <output for="pitch"></output><input type="range" id="pitch" min="-30" max="30" value="0"></label>
+    <label>Stroke <output for="weight"></output><input type="range" id="weight" min="3" max="33" value="14"></label>
+    <label>Spacing <output for="space"></output><input type="range" id="space" min="0" max="70" value="25"></label>
+    <label>Finish<select id="finish"><option value="cobalt">Cobalt</option><option value="graphite">Graphite</option><option value="copper">Copper</option></select></label>
+    <button id="homeAngle">Reset</button>
+    <button id="vector">Save SVG ↓</button>
+  </div>
+  <div class="axon-note"><p>Drag the letters to turn them. Click to type.</p><a href="#alphabet">See all 36 forms ↓</a></div>
+</section>
 <section id="editions">
   <div id="gallery"></div>
+</section>
+<section id="alphabet" hidden>
+  <div class="title"><h2>One cube, <em>36 paths.</em></h2><p>Kuber’s notebook alphabet. Pick a form to add it to your line. Lowercase uses the same shapes.</p></div>
+  <div id="forms" aria-label="Axon character set"></div>
+  <div class="axon-note"><p>The front and back corners line up in the reading view. <a href="materials.html?strokes=axon&amp;face=Carbon&amp;text=AXON">Try Axon with 20 pens ↗</a></p><button id="sheet">Save specimen ↓</button></div>
 </section>
 <section id="mix">
   <div class="pair">
@@ -62,7 +79,7 @@ else if(location.hash==='#about')location.replace('about.html');
       <button id="upload">Use a photo ↗</button><input id="file" type="file" accept="image/png,image/webp,image/jpeg" hidden>
     </div>
     <div class="mixers">
-    <label>Lettering<select id="myHand"><option value="">Studio strokes</option></select></label>
+    <label>Lettering<select id="myHand"><option value="">Studio strokes</option><option value="axon">Axon</option></select></label>
     <a href="teach/">Teach your own ↗</a>
     </div>
     <p class="muted" id="privacy">Upload a photo or drop it on the artwork. Swap sources to make it the first image. Photos stay in this tab.</p>
@@ -83,6 +100,6 @@ else if(location.hash==='#about')location.replace('about.html');
 <script src="js/spines.js"></script><script src="js/atelier.js"></script><script src="js/loom.js"></script>
 <script src="js/library.js"></script><script src="js/learned-spines.js"></script>
 <script src="js/market.js"></script><script src="js/botany.js"></script><script src="js/tide.js"></script><script src="js/iris.js"></script>
-<script src="js/studio.js"></script>
+<script src="js/axon.js"></script><script src="js/studio.js"></script>
 </body>
 </html>

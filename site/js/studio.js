@@ -17,7 +17,8 @@ const editions=[
   {id:'river',name:'A river score',word:'RIVER',pair:[4,5],paint:WritnTide,
     story:'Hokusai’s waterfall meets a page of medieval music. The letters conduct the current. Each key places a note and the water carries its rhythm past the edge of the sheet.'},
   {id:'iris',name:'Eyes of stone',word:'IRIS',pair:[6,1],paint:WritnIris,
-    story:'A peacock feather borrows the contours of a mineral. Its fibres follow your strokes and its eyes take their rings from the agate. Move across the line to turn the plumage.'}
+    story:'A peacock feather borrows the contours of a mineral. Its fibres follow your strokes and its eyes take their rings from the agate. Move across the line to turn the plumage.'},
+  {id:'axon',name:'Axon',word:'AXON',paint:WritnAxon.paint}
 ];
 const url=new URL(location.href),args=url.searchParams;
 const cv=$('#art'),area=$('#surface'),words=$('#words'),tex=$('#texture'),baseSource=$('#baseSource'),personal=$('#myHand');
@@ -38,7 +39,100 @@ function notice(text,delay=2800){
   clearTimeout(timer);$('#status').textContent=text;$('#status').hidden=!text;
   if(delay)timer=setTimeout(()=>$('#status').hidden=true,delay);
 }
+// The fifth study draws its own geometry. Nothing from the notebook photo is loaded.
+const axis=WritnAxon.settings(args),axControls=['yaw','pitch','weight','space','finish'];
+const isAxon=()=>editions[page].id==='axon';
+const chars='ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890';
+const forms=[];
+function grid(){
+  if(forms.length)return;
+  for(const ch of chars){
+    const button=document.createElement('button'),tile=document.createElement('canvas');
+    tile.width=288;tile.height=210;tile.setAttribute('aria-hidden','true');
+    button.append(tile,ch);button.setAttribute('aria-label','Add '+ch);
+    button.onclick=()=>{
+      if(fresh)words.value='';
+      if(words.value.length<words.maxLength)words.value+=ch;
+      else notice('The line is full.');
+      input();area.scrollIntoView({block:'start'});
+    };
+    $('#forms').append(button);forms.push([ch,tile]);
+  }
+}
+let formFrame=0;
+function updateAxis(){
+  for(const key of axControls){
+    const el=$('#'+key);
+    el.value=axis[key];
+    if(key!=='finish')el.previousElementSibling.value=axis[key]+(['yaw','pitch'].includes(key)?'°':'');
+  }
+  if(!isAxon())return;
+  refresh();
+  if(!formFrame)formFrame=requestAnimationFrame(()=>{
+    formFrame=0;
+    for(const [ch,tile] of forms)WritnAxon.paint(tile.getContext('2d'),WritnAxon.arrange(ch,tile.width,tile.height,axis));
+  });
+}
+for(const key of axControls)$('#'+key).oninput=e=>{
+  axis[key]=key==='finish'?e.target.value:+e.target.value;updateAxis();
+};
+$('#homeAngle').onclick=()=>{Object.assign(axis,WritnAxon.defaults);updateAxis();};
+let drag=null;
+cv.onpointerdown=e=>{
+  if(!isAxon()||!e.isPrimary||e.button!==0)return;
+  drag={x:e.clientX,y:e.clientY,yaw:axis.yaw,pitch:axis.pitch,moved:false};
+  cv.setPointerCapture(e.pointerId);
+};
+cv.onpointermove=e=>{
+  if(!isAxon()||!drag||!e.isPrimary)return;
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(!drag.moved&&Math.hypot(dx,dy)<4)return;
+  drag.moved=true;
+  const k=96/cv.clientHeight;
+  axis.yaw=Math.max(-36,Math.min(36,Math.round(drag.yaw+dx*k)));
+  axis.pitch=Math.max(-30,Math.min(30,Math.round(drag.pitch-dy*k)));
+  updateAxis();
+};
+cv.onpointerup=e=>{
+  if(!drag||!e.isPrimary)return;
+  if(!drag.moved&&isAxon())$('#typeNow').click();
+  drag=null;
+};
+cv.onlostpointercapture=()=>{drag=null;};
+function downloadAxon(blob,file){
+  if(!blob)return notice('Couldn’t save the drawing.');
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(blob);link.download='WRITN-Axon.'+file;link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),20000);
+}
+$('#vector').onclick=()=>{
+  const scene=WritnAxon.arrange(words.value,2800,Math.round(2800*cv.height/cv.width),axis);
+  downloadAxon(new Blob([WritnAxon.svg(scene)],{type:'image/svg+xml'}),'svg');
+};
+$('#sheet').onclick=()=>{
+  const out=document.createElement('canvas');out.width=2400;out.height=1920;
+  const c=out.getContext('2d');
+  c.fillStyle='#edece6';c.fillRect(0,0,out.width,out.height);
+  c.fillStyle='#191816';c.font='italic 108px Georgia';c.fillText('Axon',100,156);
+  c.font='bold 41px Helvetica, sans-serif';c.textAlign='right';c.fillText('WRITN',2300,152);
+  c.lineWidth=2;c.strokeStyle='#b6b5ae';c.beginPath();c.moveTo(100,214);c.lineTo(2300,214);c.stroke();
+  c.font='32px Consolas, monospace';c.textAlign='center';
+  const rows=['ABCDEFG','HIJKLMN','OPQRSTU','VWXYZ','1234567890'];
+  rows.forEach((row,j)=>{
+    const step=Math.min(320,2240/row.length);
+    Array.from(row).forEach((ch,i)=>{
+      const x=out.width/2+(i-(row.length-1)/2)*step,y=260+j*325;
+      c.save();c.translate(x-step*.5,y);
+      WritnAxon.paint(c,WritnAxon.arrange(ch,step,225,axis));
+      c.restore();c.fillText(ch,x,y+269);
+    });
+  });
+  out.toBlob(blob=>downloadAxon(blob,'specimen.png'));
+};
+
+
 function geometry(ed,text,w,h,custom,seed){
+  if(ed.id==='axon')return WritnAxon.arrange(text,w,h,axis);
   const market=ed.id==='market',garden=ed.id==='garden',iris=ed.id==='iris';
   const strength=market?.24:garden?.5:.6;
   const raw=WritnLoom.plan(text,market?2:0,{variation:strength,weight:market?1.42:.89,seed,custom,spread:market?5:4},w/h);
@@ -73,6 +167,15 @@ function refresh(){
   paint();wake();
 }
 function paint(out=cv,customLayout=layout){
+  if(isAxon()){
+    if(!customLayout?.faces)return;
+    WritnAxon.paint(out.getContext('2d'),customLayout);
+    if(out===cv){
+      cv.dataset.ready='true';
+      $('#save').disabled=$('#vector').disabled=!customLayout.faces.length;
+    }
+    return;
+  }
   if(!photos||!customLayout)return;
   const w=out.width,h=out.height,c=out.getContext('2d',{willReadFrequently:page===0});
   c.save();
@@ -89,13 +192,13 @@ function frame(now){
   }
   if(!reduced.matches&&page!==0)wake();
 }
-function wake(){if(!request)request=requestAnimationFrame(frame);}
+function wake(){if(!isAxon()&&!request)request=requestAnimationFrame(frame);}
 new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;wake();}).observe(cv);
 new ResizeObserver(resize).observe(cv);
 document.addEventListener('visibilitychange',wake);
 reduced.addEventListener('change',wake);
 area.onpointermove=e=>{
-  if(reduced.matches||e.pointerType==='touch')return;
+  if(isAxon()||reduced.matches||e.pointerType==='touch')return;
   const rect=cv.getBoundingClientRect();
   pointer={x:(e.clientX-rect.left)*cv.width/rect.width,y:(e.clientY-rect.top)*cv.height/rect.height};
   if(page===0 && performance.now()-last>85){last=performance.now();paint();}
@@ -105,6 +208,7 @@ function input(){
   const value=clean(words.value);
   if(words.value!==value){words.value=value;notice('Use Latin letters, numbers or punctuation.');}
   fresh=false;typed=true;
+  if(isAxon()&&Array.from(value).some(ch=>ch.trim()&&!WritnAxon.routes[ch.toUpperCase()]))notice('Unsupported marks appear as a question mark.');
   if(!value.trim())notice('Type a word to begin.',0);else if($('#status').textContent==='Type a word to begin.')notice('');
   refresh();
 }
@@ -116,7 +220,7 @@ words.onpointerup=()=>{if(fresh)words.select();};
 $('#typeNow').onclick=$('#editArt').onclick=()=>{words.focus({preventScroll:true});words.select();};
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){words.blur();return;}
-  if(e.metaKey||e.ctrlKey||e.altKey||e.isComposing||e.target.matches('input,textarea,select')||!visible)return;
+  if(e.metaKey||e.ctrlKey||e.altKey||e.isComposing||e.target.matches('input,textarea,select')||e.target.matches('button')&&e.key===' '||!visible)return;
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();choose(page+(e.key==='ArrowLeft'?-1:1));}
   else if(e.key.length===1&&e.key!==' '){words.focus({preventScroll:true});if(fresh)words.select();}
 });
@@ -135,15 +239,25 @@ async function choose(index,texture,origin){
   page=(index+editions.length)%editions.length;
   const ed=editions[page],stamp=++ticket;
   area.style.backgroundImage='url("sources/'+ed.id+'.webp")';
-  first=origin??ed.pair[0];baseSource.value=String(first);
-  second=texture??ed.pair[1];
-  tex.value=String(second);
+
   if(!typed)words.value=clean(args.get('text')??ed.word);
   $('#title').textContent=ed.name;
   $('#counter').textContent='0'+(page+1)+' / 0'+editions.length;
-  $('#story').textContent=first===ed.pair[0]&&second===ed.pair[1]?ed.story:'This is your variation on '+ed.name+'. The first image supplies '+['paint and pigment','botanical shapes','the source pool and its grain','the colour of the fibres'][page]+'. The second image changes the '+['grain in the paint.','surface of the cyanotype.','paper beneath the currents.','rings of the feather eyes.'][page];
   for(const [i,btn] of [...$('#gallery').children].entries())btn.setAttribute('aria-pressed',String(i===page));
-  $('#copyLink').disabled=first==='local'||second==='local'||personal.value!=='';
+  area.classList.toggle('turned',isAxon());
+  $('#mix').hidden=isAxon();
+  $('#axon').hidden=$('#alphabet').hidden=!isAxon();
+  $('#shuffle').hidden=isAxon();
+  if(isAxon()){
+    photos=null;
+    $('#copyLink').disabled=false;
+    notice('');grid();updateAxis();
+    return;
+  }
+  first=origin??ed.pair[0];baseSource.value=String(first);
+  second=texture??ed.pair[1];tex.value=String(second);
+  $('#story').textContent=first===ed.pair[0]&&second===ed.pair[1]?ed.story:'This is your variation on '+ed.name+'. The first image supplies '+['paint and pigment','botanical shapes','the source pool and its grain','the colour of the fibres'][page]+'. The second image changes the '+['grain in the paint.','surface of the cyanotype.','paper beneath the currents.','rings of the feather eyes.'][page];
+  $('#copyLink').disabled=first==='local'||second==='local'||(personal.value!==''&&personal.value!=='axon');
   $('#save').disabled=true;
   photos=null;cv.dataset.ready='false';
   const wait=setTimeout(()=>{if(stamp===ticket)notice('Preparing the print…',0);},2600);
@@ -178,7 +292,7 @@ $('#prev').onclick=()=>choose(page-1);
 $('#next').onclick=()=>choose(page+1);
 $('#shuffle').onclick=()=>{seed=crypto.getRandomValues(new Uint32Array(1))[0];refresh();};
 $('#save').onclick=()=>{
-  if(!photos||!layout?.lines.length)return;
+  if(!isAxon()&&(!photos||!layout?.lines.length))return;
   const out=document.createElement('canvas'),name=editions[page].id;
   out.width=2800;out.height=Math.round(out.width*cv.height/cv.width);
   paint(out,geometry(editions[page],words.value,out.width,out.height,custom,seed));
@@ -190,12 +304,15 @@ $('#save').onclick=()=>{
 };
 $('#copyLink').onclick=async()=>{
   const link=new URL('./',location.href);
-  link.search=new URLSearchParams({piece:editions[page].id,text:words.value,seed,texture:second,source:first});
+  const state={piece:editions[page].id,text:words.value};
+  link.search=new URLSearchParams(isAxon()?{...state,...axis}:{...state,seed,texture:second,source:first});
+  if(!isAxon()&&personal.value==='axon')link.searchParams.set('strokes','axon');
   try{await navigator.clipboard.writeText(link.href);notice('Copied a link with your words and source pair.');}
   catch{prompt('Copy the link to this print',link.href);}
 };
 $('#upload').onclick=()=>$('#file').click();
 async function useImage(file){
+  if(isAxon())return notice('Axon uses geometry. Pick a picture study for photo mixing.');
   if(!file||!/^image\/(webp|jpeg|png)$/.test(file.type)||file.size>18000000){
     $('#privacy').textContent='Choose a JPEG, PNG or WebP under 18 MB.';return;
   }
@@ -218,14 +335,15 @@ personal.onchange=async()=>{
   const id=personal.value,n=++sourceID;
   $('#privacy').textContent=id?'Tracing your saved hand…':'Your photo and saved styles stay in this browser.';
   try{
-    const paths=id?await WritnLearned(id):{};
+    const paths=id==='axon'?WritnAxon.strokes():id?await WritnLearned(id):{};
     if(n!==sourceID)return;
-    custom=paths;$('#copyLink').disabled=!!id||first==='local'||second==='local';
-    $('#privacy').textContent=id?'Your hand stays in this browser. Export a PNG to share the result.':'Choose a photo or a saved hand.';
+    custom=paths;if(isAxon())return;$('#copyLink').disabled=(!!id&&id!=='axon')||first==='local'||second==='local';
+    $('#privacy').textContent=id==='axon'?'Using the notebook alphabet in its reading view.':id?'Your hand stays in this browser. Export a PNG to share the result.':'Choose a photo or a saved hand.';
     refresh();window.scrollTo(0,0);
   }catch{personal.value='';custom={};refresh();$('#privacy').textContent='Couldn’t open this style. Try importing it again in Teach.';}
 };
 WritnLibrary.list().then(list=>list.forEach(row=>personal.add(new Option(row.name,row.id)))).catch(()=>{});
+if(args.get('strokes')==='axon'){personal.value='axon';custom=WritnAxon.strokes();}
 creditList();
 resize();
 choose(page,args.has('texture')&&sources[+args.get('texture')]?+args.get('texture'):undefined,args.has('source')&&sources[+args.get('source')]?+args.get('source'):undefined);

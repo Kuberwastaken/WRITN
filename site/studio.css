@@ -17,7 +17,7 @@
 .actions svg,.previous svg{width:20px;height:20px}
 h1{font:italic 400 clamp(34px,3vw,60px)/1 Georgia,serif;letter-spacing:-.055em;position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap}
 #editions{padding-bottom:50px}
-#gallery{display:grid;grid-template-columns:repeat(4,1fr);gap:1.25vw}
+#gallery{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1.25vw}
 #gallery button{display:block;text-align:left;position:relative;font-size:15px}
 #gallery img{width:100%;aspect-ratio:2.5;object-fit:cover;display:block;margin:0 0 12px}
 #gallery button[aria-pressed=true] img{outline:2px solid #191816;outline-offset:3px}
@@ -82,3 +82,40 @@ summary{cursor:pointer;color:var(--blue)}
 
 #surface{background:#162e62 url("sources/market.webp") center/100% 100% no-repeat}
 #firstSource[src$="mango.png"]{object-position:center;object-fit:contain;background:#f7f5ee}
+
+/* Axon works directly with the geometry of the letters. */
+.turned #art{cursor:grab;touch-action:none}
+.turned #art:active{cursor:grabbing}
+.turned #words:not(:focus){pointer-events:none}
+.turned #words:focus{z-index:3}
+.turned #editArt{pointer-events:auto}
+#axon{padding-bottom:24px}
+.axon-tools{border-block:1px solid var(--rule);display:grid;grid-template-columns:repeat(4,minmax(80px,1fr)) auto auto auto;align-items:center;gap:2.4vw;padding:16px 0;font-size:15px;text-align:left}
+.axon-tools output{float:right;font-size:13px;font-variant-numeric:tabular-nums}
+.axon-tools input,.axon-tools select{display:block;width:100%;max-width:none;margin:6px 0 0;padding:0;accent-color:var(--blue)}
+.axon-tools select{font:16px/1.45 Helvetica,sans-serif;appearance:auto;letter-spacing:0}
+.axon-tools button,.axon-note a,.axon-note button{color:var(--blue);text-underline-offset:3px}
+.axon-tools button:hover,.axon-note a:hover,.axon-note button:hover{text-decoration:underline}
+.axon-note{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;color:var(--quiet);font-size:14px}
+#alphabet{padding-block:42px;background:#edece6}
+#alphabet .title{margin:0 0 36px;gap:30px}
+#alphabet .title p{max-width:54ch;text-wrap:pretty}
+#forms{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:1px;background:var(--rule)}
+#forms button{display:grid;grid-template-columns:1fr;min-width:0;padding:12px 0;text-align:center;font:14px Consolas,monospace;background:#edece6}
+#forms canvas{width:100%;aspect-ratio:1.37}
+#forms button:hover{box-shadow:inset 0 0 0 1px var(--blue)}
+@media(max-width:1050px){
+  .axon-tools{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .axon-tools button{justify-content:start}
+  #gallery button{font-size:13px}
+  #gallery button span{display:none}
+}
+@media(max-width:720px){
+  #gallery button span{display:block}
+  #forms{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .axon-tools{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px}
+  .axon-tools label:nth-of-type(5){display:flex;align-items:center;gap:16px;grid-column:span 2}
+  .axon-tools select{width:auto;margin:0}
+  .axon-note{font-size:13px}
+  .axon-note a,.axon-note button{white-space:nowrap}
+}

@@ -3,6 +3,7 @@
 Browser-based generative lettering by Kuber Mehta. Static site with local neural inference and local storage.
 
 - [Studio](./) pairs images with four interactive painting systems. Dropping a local photo changes the second source.
+- [Axon](./?piece=axon) is a geometric fifth study. Its 26 capitals and ten digits are paths on a cube with an adjustable projection. The same strokes are available in Studio and Materials.
 - [Writer](writer.html) draws a passage using context, editable word rules and a freehand baseline. Ten starter identities and saved .writn files. SVG and PNG export.
 - [Teach](teach/) uses labelled drawings, transcribed photos and font files. Personal vector traces are optional.
 - [Neural lab](lab.html) explores the style space and can transfer a vector to Writer.

@@ -26,7 +26,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
         fs.writeFileSync(path.join(root,name+'.webp'),Buffer.from(png,'base64'));
       }
     }
-    await page.click('#next');await ready();
+    await page.click('#gallery button:first-child');await ready();
     await page.keyboard.type('JUICE');await page.keyboard.press('Escape');await wait(150);
     await shot('juice');
     assert.equal(await page.$eval('#words',e=>e.value),'JUICE');
